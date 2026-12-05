@@ -551,9 +551,9 @@ function pickMsg(item){
 }
 function shopNote(item){
   if(item.kind !== "C" && item.kind !== "Q") return "";
-  var t = item.title + " " + (item.kw||[]).join(" ");
-  var rel = /커트|레이어드|염색|매직|탈색|복합/.test(t);
-  if(!rel) return "";
+  var t = item.title || "";
+  if(!/커트|레이어드|매직|복합|염색|탈색/.test(t)) return "";
+  if(/금액|할증|단가|가격|비용|얼마/.test(t)) return "";
   if(S.shop === "solo"){
     return "1인샵 기준: 커트·염색까지 같은 날 약속하지 말고, 가능한 범위와 다른 날 일정을 함께 제시해.";
   }
