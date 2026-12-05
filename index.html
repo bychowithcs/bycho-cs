@@ -511,10 +511,13 @@ function copyText(txt){
     if(legacyCopy(txt)){ done(); return; }
     toast("복사가 막혔어. 멘트를 길게 눌러서 복사해 줘");
   };
-  if(navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext){
-    navigator.clipboard.writeText(txt).then(done, fail);
-    return;
-  }
+  try{
+    var cb = navigator.clipboard;
+    if(cb && cb.writeText && window.isSecureContext){
+      var p = cb.writeText(txt);
+      if(p && typeof p.then === "function"){ p.then(done, fail); return; }
+    }
+  }catch(e){}
   fail();
 }
 
