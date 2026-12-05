@@ -139,6 +139,40 @@
     color:var(--primary-text);font-size:17px;font-weight:700;display:grid;place-items:center}
   .btn-send:active{opacity:.85}
 
+  /* ---------- AI ---------- */
+  .ans.ai{border-color:rgba(17,17,17,.10)}
+  .ans-no.ai-no{background:#111111;color:#FFFFFF;letter-spacing:.04em}
+  .ai-wave{display:flex;gap:3px;align-items:center;height:18px;flex:0 0 auto}
+  .ai-wave i{width:4px;height:6px;border-radius:2px;background:#C7CAD1;animation:aiwave 1s infinite ease-in-out}
+  .ai-wave i:nth-child(2){animation-delay:.15s}
+  .ai-wave i:nth-child(3){animation-delay:.3s}
+  @keyframes aiwave{0%,100%{height:6px}50%{height:16px}}
+  .ai-load-t{font-size:13.5px;font-weight:700;letter-spacing:-.01em}
+  .ai-load-s{font-size:11.5px;color:var(--text-sub);margin-top:3px;line-height:1.5}
+  .warnnote{margin:0 0 12px;font-size:12px;line-height:1.55;color:#7C4A03;background:#FFF7E6;
+    border:1px solid #FDE7BF;border-radius:10px;padding:9px 11px;word-break:keep-all}
+  .ai-status{display:inline-flex;align-items:center;gap:5px;margin-top:7px;
+    font-size:11px;font-weight:700;color:var(--text-muted)}
+  .ai-status i{width:6px;height:6px;border-radius:50%;background:#C7CAD1;flex:0 0 6px}
+  .ai-status em{font-style:normal;font-weight:700}
+  .ai-status.on{color:#15803D}
+  .ai-status.on i{background:var(--accent-green)}
+  .bub-me.im{padding:6px;max-width:64%}
+  .bub-me.im img{display:block;width:100%;border-radius:12px;background:#fff}
+  .bub-me.im span{display:block;padding:6px 6px 2px;font-size:11.5px;color:var(--text-sub)}
+  details.adv{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}
+  details.adv summary{font-size:12px;font-weight:700;color:var(--text-sub);cursor:pointer;
+    list-style:none;padding:2px 0}
+  details.adv summary::-webkit-details-marker{display:none}
+  details.adv summary:before{content:"▸ ";color:var(--text-muted)}
+  details.adv[open] summary:before{content:"▾ "}
+  .ai-row{display:flex;gap:8px;margin-top:10px;align-items:center}
+  .btn-mini{flex:0 0 auto;border:1px solid var(--border);background:var(--surface-sub);
+    border-radius:10px;padding:9px 12px;font-size:12px;font-weight:700}
+  .ai-msg{font-size:11.5px;color:var(--text-sub);line-height:1.45;word-break:keep-all}
+  .ai-msg.ok{color:#15803D;font-weight:600}
+  .ai-msg.err{color:var(--accent-red);font-weight:600}
+
   /* ---------- lists ---------- */
   .search-box{width:100%;border:1px solid var(--border);background:var(--surface);border-radius:12px;
     padding:11px 14px;font-size:14px;outline:none;font-family:inherit;margin-bottom:10px}
@@ -302,6 +336,7 @@
         <div class="hero-id">
           <b>챱츄</b>
           <span>바이초 CS 비서 · 원장님 전용</span>
+          <div class="ai-status" id="aiStatus"><i></i><em id="aiStatusTxt">로컬 모드 · 80개 뱅크</em></div>
         </div>
       </div>
       <p class="hero-p">고객이 보낸 카톡을 그대로 붙여넣으면 경과일·상황·감정까지 읽고, 판단·규정·실제 사례·복붙 멘트를 한 번에 띄워 드립니다.</p>
@@ -310,7 +345,8 @@
     <div class="thread" id="thread"></div>
     <div class="attach" id="attachBox">
       <img id="attachImg" alt="첨부한 고객 캡처">
-      <p><b>캡처를 화면에 띄워 두었어요.</b> 이 앱은 오프라인으로 돌아가서 캡처 글자를 자동으로 읽지는 못합니다. 캡처 속 상황에 맞는 위 칩을 누르거나, 글자를 복사해 붙여넣으시면 경과일·상황·감정까지 바로 판별해 드립니다.</p>
+      <p id="attachMsg"></p>
+      <button class="prompt-btn" id="attachAsk">이 캡처로 챱츄에게 물어보기</button>
       <button class="prompt-btn" id="promptCopy">챱츄에게 물어볼 문구 복사하기</button>
     </div>
   </div>
@@ -457,6 +493,22 @@
       <div><input class="form-input" type="text" id="retMin" inputmode="numeric" placeholder="한 팩 미만 예: 12만"></div>
       <div><input class="form-input" type="text" id="retMax" inputmode="numeric" placeholder="한 팩 이상 예: 15만"></div>
     </div>
+
+    <details class="adv" id="advBox">
+      <summary>고급 · AI 서버 연결</summary>
+      <label class="form-label" for="aiUrlIn">AI 중계 서버 주소</label>
+      <input class="form-input" type="text" id="aiUrlIn" placeholder="https://bycho-cs-api.내주소.workers.dev"
+             autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="seg" id="segAi" style="margin-top:9px">
+        <button data-v="on">AI 사용</button>
+        <button data-v="off">AI 끄기</button>
+      </div>
+      <div class="ai-row">
+        <button class="btn-mini" id="aiTestBtn">연결 확인</button>
+        <span class="ai-msg" id="aiTestMsg">비워 두면 지금처럼 80개 뱅크만 씁니다.</span>
+      </div>
+      <p class="sheet-note">대표님이 한 번만 넣어 두는 칸이에요. 주소를 넣으면 캡처 사진까지 읽고 판단·멘트를 만들어 줍니다.</p>
+    </details>
 
     <p class="sheet-note">지점마다 조건이 다르니 실제 금액과 주차 안내를 그대로 적어 두시면 멘트가 자동으로 완성됩니다.</p>
     <div class="sheet-actions">
@@ -760,6 +812,8 @@ function answerCard(item, opts){
   h.appendChild(t);
   card.appendChild(h);
 
+  if(opts.notice) card.appendChild(warnNote(opts.notice));
+
   var n = 0;
   function lbl(){ return NUM[n++] || ""; }
 
@@ -815,7 +869,7 @@ function answerCard(item, opts){
     var row = el("div","more-row");
     opts.more.forEach(function(x){
       var b = el("button","more-btn", (x.kind==="C"?"C":"Q") + String(x.no).padStart(2,"0") + " " + x.title);
-      b.addEventListener("click", function(){ ask(x.title, false); });
+      b.addEventListener("click", function(){ askLocal(x.title, false); });
       row.appendChild(b);
     });
     more.appendChild(row);
@@ -881,65 +935,320 @@ function analyze(text){
   return { best:best, tags:tags, summary:summary, days:days, emo:emo, alt:more };
 }
 
-function ask(text, isPasteMode){
-  text = (text||"").trim();
-  if(!text) return;
-  addMine(text);
-  addChappi();
+/* ---------------- AI (Gemini · Cloudflare Worker 중계) ---------------- */
+var AI_PIN = "1127";
+var AI = {
+  url: get("bycho_cs_ai_url", ""),
+  on: get("bycho_cs_ai_on", "1") === "1"
+};
+function aiBase(){
+  var u = String(AI.url || "").replace(/\s+/g, "");
+  if(!u) return "";
+  u = u.replace(/\/+$/, "");
+  u = u.replace(/\/api\/ask$/i, "");
+  if(!/^https?:\/\//i.test(u)) u = "https://" + u;
+  return u;
+}
+function aiReady(){ return !!(AI.on && aiBase()); }
+function aiEndpoint(){ return aiBase() + "/api/ask"; }
+function shopPayload(){
+  return {
+    shopType: S.shop, magic: S.magic, dye: S.dye, cut: S.cut,
+    parking: S.parking || "", retouchMin: retMin(), retouchMax: retMax()
+  };
+}
 
+/* 캡처 → 최대 1024px · JPEG 0.72 로 줄여서 전송(속도·용량) */
+function compressImage(file, cb){
+  var MAX = 1024, Q = 0.72, done = false;
+  function finish(b64, mime, url){
+    if(done) return; done = true;
+    cb(b64, mime, url);
+  }
+  function rawRead(){
+    try{
+      var r = new FileReader();
+      r.onload = function(){
+        var s = String(r.result || "");
+        var b = s.split(",")[1] || "";
+        if(!b){ finish(null, null, null); return; }
+        finish(b, file.type || "image/jpeg", s);
+      };
+      r.onerror = function(){ finish(null, null, null); };
+      r.readAsDataURL(file);
+    }catch(e){ finish(null, null, null); }
+  }
+  try{
+    var fr = new FileReader();
+    fr.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        try{
+          var w = img.width || img.naturalWidth, h = img.height || img.naturalHeight;
+          if(!w || !h){ rawRead(); return; }
+          var sc = Math.min(1, MAX / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+          var cv = document.createElement("canvas");
+          cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext("2d");
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var url = cv.toDataURL("image/jpeg", Q);
+          if(!url || url.indexOf(",") < 0){ rawRead(); return; }
+          finish(url.split(",")[1], "image/jpeg", url);
+        }catch(e){ rawRead(); }
+      };
+      img.onerror = function(){ rawRead(); };
+      img.src = String(fr.result || "");
+    };
+    fr.onerror = function(){ rawRead(); };
+    fr.readAsDataURL(file);
+  }catch(e){ rawRead(); }
+}
+
+/* ---------------- thread helpers ---------------- */
+function scrollToLast(node){
+  var n = node || thread.lastElementChild;
+  if(n && n.scrollIntoView) n.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+function addMineImage(url, cap){
+  var w = el("div", "bub-me im");
+  var im = document.createElement("img");
+  im.src = url;
+  im.alt = "첨부한 고객 캡처";
+  w.appendChild(im);
+  if(cap) w.appendChild(el("span", null, cap));
+  thread.appendChild(w);
+  return w;
+}
+function removeNode(n){
+  if(!n) return;
+  if(n.parentNode && n.parentNode.removeChild){ try{ n.parentNode.removeChild(n); return; }catch(e){} }
+}
+function swapCard(old, node){
+  if(old && old.parentNode && old.parentNode.replaceChild){
+    try{ old.parentNode.replaceChild(node, old); return node; }catch(e){}
+  }
+  removeNode(old);
+  thread.appendChild(node);
+  return node;
+}
+function warnNote(text){
+  return el("div", "warnnote", text);
+}
+function loadingCard(withImg){
+  var card = el("article", "ans ai");
+  var row = el("div", "ans-h");
+  var wave = el("div", "ai-wave");
+  wave.appendChild(el("i")); wave.appendChild(el("i")); wave.appendChild(el("i"));
+  row.appendChild(wave);
+  var t = el("div");
+  t.style.minWidth = "0";
+  t.appendChild(el("div", "ai-load-t", withImg ? "챱츄가 캡처랑 상황을 읽고 있어요..." : "챱츄가 상황을 읽고 있어요..."));
+  t.appendChild(el("div", "ai-load-s", "바이초 규정과 실제 본점 응대를 같이 보고 있어요 · 보통 3~6초"));
+  row.appendChild(t);
+  card.appendChild(row);
+  return card;
+}
+function infoCard(title, msg, sub){
+  var card = el("article", "ans ai");
+  var h = el("div", "ans-h");
+  h.appendChild(el("span", "ans-no ai-no", "AI"));
+  var t = el("div");
+  t.appendChild(el("h3", null, title));
+  if(sub) t.appendChild(el("div", "ans-meta", sub));
+  h.appendChild(t);
+  card.appendChild(h);
+  card.appendChild(warnNote(msg));
+  return card;
+}
+function moreRow(item, label){
+  var row = el("div", "more-row");
+  var b = el("button", "more-btn", label);
+  b.addEventListener("click", function(){ askLocal(item.title, false); });
+  row.appendChild(b);
+  return row;
+}
+
+function aiCard(d, meta, refText){
+  var card = el("article", "ans ai");
+  var h = el("div", "ans-h");
+  h.appendChild(el("span", "ans-no ai-no", "AI"));
+  var t = el("div");
+  t.style.minWidth = "0";
+  t.appendChild(el("h3", null, "챱츄 AI 판단"));
+  var bits = ["제미나이"];
+  if(meta && meta.model) bits.push(String(meta.model).replace(/^gemini-/, ""));
+  if(meta && meta.ms) bits.push((meta.ms / 1000).toFixed(1) + "초");
+  t.appendChild(el("div", "ans-meta", bits.join(" · ")));
+  h.appendChild(t);
+  card.appendChild(h);
+
+  card.appendChild(sec("원장님께", d.verdict, "①"));
+
+  var reg = el("div", "sec");
+  reg.appendChild(el("div", "sec-lbl", "② 적용 규정"));
+  if(d.rule) reg.appendChild(el("div", "rule-line", d.rule));
+  card.appendChild(reg);
+
+  card.appendChild(sec("고객은 왜 그렇게 느낄까", d.why, "③"));
+  card.appendChild(sec("매장이 지켜야 하는 선", d.stance, "④"));
+
+  if(d.reply) card.appendChild(secRaw("복붙 멘트", msgNode(d.reply), "⑤"));
+
+  var r = rank(refText || "");
+  if(r.length && r[0].sc >= 5){
+    var ref = el("div", "sec");
+    ref.appendChild(el("div", "sec-lbl", "뱅크에서 찾은 비슷한 사례"));
+    var it = r[0].it;
+    ref.appendChild(moreRow(it, (it.kind === "C" ? "C" : "Q") + String(it.no).padStart(2, "0") + " " + it.title + " · 원문 보기"));
+    card.appendChild(ref);
+  }
+  return card;
+}
+
+/* ---------------- 로컬 80개 뱅크 답변 ---------------- */
+function renderLocal(text, isPasteMode, notice){
   if(isPasteMode || isPaste(text)){
     var a = analyze(text);
     if(a.none){
-      var card0 = el("article","ans");
-      var h0 = el("div","ans-h");
-      h0.appendChild(el("span","ans-no","?"));
+      var card0 = el("article", "ans");
+      var h0 = el("div", "ans-h");
+      h0.appendChild(el("span", "ans-no", "?"));
       var t0 = el("div");
-      t0.appendChild(el("h3",null,"딱 맞는 항목을 못 찾았어"));
-      t0.appendChild(el("div","ans-meta","키워드를 조금 더 넣어서 다시 물어보세요"));
+      t0.appendChild(el("h3", null, "딱 맞는 항목을 못 찾았어"));
+      t0.appendChild(el("div", "ans-meta", "키워드를 조금 더 넣어서 다시 물어보세요"));
       h0.appendChild(t0);
       card0.appendChild(h0);
-      var b0 = el("div","sec");
-      b0.appendChild(el("div","sec-lbl","① 챱츄가 먼저 볼 것"));
-      b0.appendChild(el("p",null,"경과일 · 무상 A/S인지 리터치인지 · 매장 과실인지 이 세 가지만 먼저 확인해 주세요. 아래 비슷한 항목에서 고르셔도 됩니다."));
+      if(notice) card0.appendChild(warnNote(notice));
+      var b0 = el("div", "sec");
+      b0.appendChild(el("div", "sec-lbl", "① 챱츄가 먼저 볼 것"));
+      b0.appendChild(el("p", null, "경과일 · 무상 A/S인지 리터치인지 · 매장 과실인지 이 세 가지만 먼저 확인해 주세요. 아래 비슷한 항목에서 고르셔도 됩니다."));
       card0.appendChild(b0);
       if(a.days !== null) card0.appendChild(sec("경과일", "시술 후 약 " + a.days + "일", "②"));
       card0.appendChild(sec("감정 수위", a.emo.label, "③"));
       if(a.alt.length){
-        var row0 = el("div","more-row");
+        var row0 = el("div", "more-row");
         a.alt.forEach(function(x){
-          var btn = el("button","more-btn", (x.kind==="C"?"C":"Q") + String(x.no).padStart(2,"0") + " " + x.title);
-          btn.addEventListener("click", function(){ ask(x.title,false); });
+          var btn = el("button", "more-btn", (x.kind === "C" ? "C" : "Q") + String(x.no).padStart(2, "0") + " " + x.title);
+          btn.addEventListener("click", function(){ askLocal(x.title, false); });
           row0.appendChild(btn);
         });
         card0.appendChild(secRaw("비슷한 항목", row0, "④"));
       }
       thread.appendChild(card0);
     } else {
-      thread.appendChild(answerCard(a.best, {paste:true, summary:a.summary, tags:a.tags, more:a.alt}));
+      thread.appendChild(answerCard(a.best, { paste:true, summary:a.summary, tags:a.tags, more:a.alt, notice:notice }));
     }
-  } else {
-    var r = rank(text);
-    if(!r.length || r[0].sc < 5){
-      var cc = el("article","ans");
-      var hh = el("div","ans-h");
-      hh.appendChild(el("span","ans-no","?"));
-      var tt = el("div");
-      tt.appendChild(el("h3",null,"이렇게 물어보시면 바로 찾아드려요"));
-      tt.appendChild(el("div","ans-meta","짧게 말해도 돼"));
-      hh.appendChild(tt); cc.appendChild(hh);
-      var bb = el("div","sec");
-      bb.appendChild(el("div","sec-lbl","예시"));
-      bb.appendChild(el("p",null,"머리 빠졌대 / 타샵 제거 환불 / 백금발 얼마 / 16인치 18인치 / 무제한 리터치 / 볼륨피스 리터치 / 본점이랑 가격 달라 / 악성 리뷰"));
-      cc.appendChild(bb);
-      thread.appendChild(cc);
-    } else {
-      thread.appendChild(answerCard(r[0].it, {more:r.slice(1,3).map(function(x){ return x.it; })}));
-    }
+    return;
   }
-  var last = thread.lastElementChild;
-  if(last && last.scrollIntoView) last.scrollIntoView({block:"start", behavior:"smooth"});
+
+  var r = rank(text);
+  if(!r.length || r[0].sc < 5){
+    var cc = el("article", "ans");
+    var hh = el("div", "ans-h");
+    hh.appendChild(el("span", "ans-no", "?"));
+    var tt = el("div");
+    tt.appendChild(el("h3", null, "이렇게 물어보시면 바로 찾아드려요"));
+    tt.appendChild(el("div", "ans-meta", "짧게 말해도 돼"));
+    hh.appendChild(tt); cc.appendChild(hh);
+    if(notice) cc.appendChild(warnNote(notice));
+    var bb = el("div", "sec");
+    bb.appendChild(el("div", "sec-lbl", "예시"));
+    bb.appendChild(el("p", null, "머리 빠졌대 / 타샵 제거 환불 / 백금발 얼마 / 16인치 18인치 / 무제한 리터치 / 볼륨피스 리터치 / 본점이랑 가격 달라 / 악성 리뷰"));
+    cc.appendChild(bb);
+    thread.appendChild(cc);
+  } else {
+    thread.appendChild(answerCard(r[0].it, { more:r.slice(1, 3).map(function(x){ return x.it; }), notice:notice }));
+  }
 }
 
+/* 짧은 입력: AI 연결 시 AI, 아니면 로컬 */
+function ask(text){
+  text = (text || "").trim();
+  if(!text) return;
+  addMine(text);
+  if(aiReady()){ aiAnswer(text, null); return; }
+  addChappi();
+  renderLocal(text, isPaste(text), "");
+  scrollToLast();
+}
+function askLocal(text, isPasteMode){
+  text = (text || "").trim();
+  if(!text) return;
+  addMine(text);
+  addChappi();
+  renderLocal(text, isPasteMode || isPaste(text), "");
+  scrollToLast();
+}
+
+/* AI 호출 */
+function aiAnswer(text, img){
+  addChappi();
+  var t0 = Date.now();
+  var card = loadingCard(!!img);
+  thread.appendChild(card);
+  scrollToLast(card);
+
+  var payload = { message: text, shopSettings: shopPayload() };
+  if(img){ payload.imageBase64 = img.b64; payload.imageMime = img.mime; }
+
+  var settled = false;
+  var timer = setTimeout(function(){
+    if(settled) return;
+    settled = true;
+    failAI(card, text, "AI 응답이 너무 오래 걸려서 로컬 80개 뱅크로 먼저 찾았어요.");
+  }, 30000);
+
+  var req;
+  try{
+    req = fetch(aiEndpoint(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Bycho-Pin": AI_PIN },
+      body: JSON.stringify(payload)
+    });
+  }catch(e){
+    settled = true; clearTimeout(timer);
+    failAI(card, text, "AI 서버에 연결하지 못해서 로컬 80개 뱅크로 먼저 찾았어요.");
+    return;
+  }
+
+  req.then(function(res){
+    return res.json().catch(function(){ return null; }).then(function(j){
+      return { status: res.status, body: j };
+    });
+  }).then(function(r){
+    if(settled) return;
+    settled = true; clearTimeout(timer);
+    var j = r.body;
+    if(r.status === 200 && j && j.ok && j.data){
+      var node = aiCard(j.data, { ms: Date.now() - t0, model: j.model }, text);
+      swapCard(card, node);
+      scrollToLast(node);
+    } else {
+      failAI(card, text, (j && j.message) || "AI 서버가 잠깐 응답하지 않아서 로컬 80개 뱅크로 먼저 찾았어요.");
+    }
+  }).catch(function(){
+    if(settled) return;
+    settled = true; clearTimeout(timer);
+    failAI(card, text, "AI 서버에 연결하지 못해서 로컬 80개 뱅크로 먼저 찾았어요.");
+  });
+}
+
+function failAI(card, text, msg){
+  var note = msg || "AI 서버가 잠깐 응답하지 않아서 로컬 80개 뱅크로 먼저 찾았어요.";
+  if(!text){
+    swapCard(card, infoCard("캡처는 AI 연결 후에 읽을 수 있어요", note,
+      "캡처 속 상황을 글로 붙여넣어 주시면 80개 뱅크에서 바로 찾아드릴게요."));
+    return;
+  }
+  removeNode(card);
+  addChappi();
+  renderLocal(text, isPaste(text), note);
+  scrollToLast();
+}
+
+/* ---------------- 이전 ask() 호환 ---------------- */
 /* ---------------- lists ---------------- */
 function itemRow(item){
   var wrap = el("div","row");
@@ -1035,10 +1344,11 @@ input.addEventListener("keydown", function(e){
   }
 });
 function submit(){
+  if(pendingImg){ sendImage(); return; }
   var t = input.value.trim();
   if(!t) return;
   input.value = ""; resize();
-  ask(t, false);
+  ask(t);
 }
 send.addEventListener("click", submit);
 
@@ -1046,7 +1356,7 @@ var CHIPS = ["머리 빠졌대","타샵 제거 환불","악성 리뷰","백금�
 var chipsEl = document.getElementById("chips");
 CHIPS.forEach(function(c){
   var b = el("button","chip",c);
-  b.addEventListener("click", function(){ ask(c, false); });
+  b.addEventListener("click", function(){ askLocal(c, false); });
   chipsEl.appendChild(b);
 });
 
@@ -1054,16 +1364,66 @@ CHIPS.forEach(function(c){
 var fileInput = document.getElementById("fileInput");
 var attachBox = document.getElementById("attachBox");
 var attachImg = document.getElementById("attachImg");
+var attachMsg = document.getElementById("attachMsg");
+var attachAsk = document.getElementById("attachAsk");
+var promptBtn = document.getElementById("promptCopy");
+var pendingImg = null;
+
+function refreshAttach(){
+  if(!pendingImg){ attachBox.classList.remove("show"); return; }
+  attachImg.src = pendingImg.url;
+  attachBox.classList.add("show");
+  var ready = aiReady();
+  attachAsk.style.display = ready ? "" : "none";
+  if(promptBtn) promptBtn.style.display = ready ? "none" : "";
+  attachAsk.textContent = "이 캡처로 챱츄에게 물어보기";
+  attachMsg.textContent = ready
+    ? "캡처를 읽을 준비가 됐어요. 아래 버튼을 누르면 챱츄가 캡처 속 대화까지 읽고 판단과 복붙 멘트를 만들어 드려요."
+    : "AI 서버 연결 전이라 캡처 글자를 자동으로 읽지는 못해요. 캡처 속 상황을 글로 붙여넣으면 80개 뱅크에서 바로 찾아드려요.";
+}
+function clearAttach(){
+  pendingImg = null;
+  refreshAttach();
+  try{ fileInput.value = ""; }catch(e){}
+}
 document.getElementById("attachBtn").addEventListener("click", function(){ fileInput.click(); });
 fileInput.addEventListener("change", function(){
   var f = fileInput.files && fileInput.files[0];
   if(!f) return;
-  var url = URL.createObjectURL(f);
-  attachImg.src = url;
-  attachBox.classList.add("show");
-  if(attachBox.scrollIntoView) attachBox.scrollIntoView({block:"center", behavior:"smooth"});
-  toast("캡처를 띄웠어요. 칩을 누르거나 글자를 붙여넣어 보세요");
+  if(String(f.type || "").indexOf("image/") !== 0){ toast("이미지 파일만 올릴 수 있어요"); return; }
+  toast("캡처 읽는 중...");
+  compressImage(f, function(b64, mime, url){
+    if(!b64){ toast("이미지를 읽지 못했어요. 다시 올려 주세요"); return; }
+    pendingImg = { b64: b64, mime: mime || "image/jpeg", url: url };
+    refreshAttach();
+    if(attachBox.scrollIntoView) attachBox.scrollIntoView({ block:"center", behavior:"smooth" });
+    toast(aiReady() ? "캡처를 읽었어요. 아래 버튼을 눌러 주세요" : "캡처를 띄웠어요. 상황을 글로도 적어 주세요");
+  });
 });
+attachAsk.addEventListener("click", sendImage);
+function sendImage(){
+  if(!pendingImg) return;
+  var img = pendingImg;
+  var t = input.value.trim();
+  input.value = ""; resize();
+  clearAttach();
+  addMineImage(img.url, t);
+  if(!aiReady()){
+    if(t){
+      addChappi();
+      renderLocal(t, isPaste(t), "AI 서버 연결 전이라 로컬 80개 뱅크로 먼저 찾았어요.");
+      scrollToLast();
+    } else {
+      addChappi();
+      thread.appendChild(infoCard("AI 서버 연결 전이에요",
+        "캡처 글자를 읽으려면 ⚙️ → 고급 → AI 서버 연결에 주소를 넣어 주세요.",
+        "지금은 캡처 속 상황을 글로 붙여넣으면 80개 뱅크에서 바로 찾아드려요."));
+      scrollToLast();
+    }
+    return;
+  }
+  aiAnswer(t, img);
+}
 
 /* ---------------- settings ---------------- */
 function pillText(){
@@ -1094,10 +1454,24 @@ function paint(){
   document.getElementById("retMax").value = retMax();
   var p = document.getElementById("shopPillTxt");
   if(p) p.textContent = pillText();
+  var aiIn = document.getElementById("aiUrlIn");
+  if(aiIn && document.activeElement !== aiIn) aiIn.value = AI.url;
+  document.querySelectorAll("#segAi button").forEach(function(b){
+    b.classList.toggle("on", (b.getAttribute("data-v") === "on") === !!AI.on);
+  });
+  var st = document.getElementById("aiStatus");
+  var stx = document.getElementById("aiStatusTxt");
+  var on = aiReady();
+  if(st){
+    st.classList.toggle("on", on);
+    if(stx) stx.textContent = on ? "AI 연결됨 · 캡처까지 읽어요" : "로컬 모드 · 80개 뱅크";
+  }
+  refreshAttach();
 }
 document.querySelectorAll(".seg button").forEach(function(b){
   b.addEventListener("click", function(){
     var k = b.getAttribute("data-k"), v = b.getAttribute("data-v");
+    if(!k) return;
     if(k === "bycho_cs_shop_type") S.shop = v;
     else if(k === "bycho_cs_magic") S.magic = v;
     else if(k === "bycho_cs_dye") S.dye = v;
@@ -1114,6 +1488,50 @@ function saveRet(){
 }
 document.getElementById("retMin").addEventListener("input", saveRet);
 document.getElementById("retMax").addEventListener("input", saveRet);
+
+/* ---------------- AI 설정 ---------------- */
+var aiUrlIn = document.getElementById("aiUrlIn");
+var aiTestMsg = document.getElementById("aiTestMsg");
+function setAiMsg(text, cls){
+  aiTestMsg.textContent = text;
+  aiTestMsg.className = "ai-msg" + (cls ? " " + cls : "");
+}
+aiUrlIn.addEventListener("input", function(e){
+  AI.url = (e.target.value || "").trim();
+  set("bycho_cs_ai_url", AI.url);
+  setAiMsg(aiReady() ? "주소를 저장했어요. 연결 확인을 눌러 보세요." : "비워 두면 지금처럼 80개 뱅크만 씁니다.", "");
+  paint();
+});
+document.querySelectorAll("#segAi button").forEach(function(b){
+  b.addEventListener("click", function(){
+    AI.on = b.getAttribute("data-v") === "on";
+    set("bycho_cs_ai_on", AI.on ? "1" : "0");
+    setAiMsg(AI.on ? "AI 사용으로 바꿨어요." : "AI를 껐어요. 80개 뱅크만 씁니다.", "");
+    paint();
+  });
+});
+document.getElementById("aiTestBtn").addEventListener("click", function(){
+  AI.url = (aiUrlIn.value || "").trim();
+  set("bycho_cs_ai_url", AI.url);
+  paint();
+  if(!aiBase()){ setAiMsg("서버 주소를 먼저 넣어 주세요.", "err"); return; }
+  setAiMsg("연결 확인 중...", "");
+  var url = aiBase() + "/api/health";
+  var p;
+  try{ p = fetch(url, { method: "GET" }); }catch(e){ setAiMsg("주소 형식이 올바르지 않아요.", "err"); return; }
+  p.then(function(res){ return res.json().then(function(j){ return { s: res.status, j: j }; }); })
+    .then(function(r){
+      if(r.s === 200 && r.j && r.j.ok && r.j.key === "set"){
+        setAiMsg("연결됐어요. 이제 캡처를 올려 보세요.", "ok");
+        toast("AI 서버 연결 확인 완료");
+      } else if(r.s === 200 && r.j && r.j.key === "missing"){
+        setAiMsg("서버는 살아 있는데 AI 키가 비어 있어요. Cloudflare 설정을 확인해 주세요.", "err");
+      } else {
+        setAiMsg("서버가 응답했지만 상태가 이상해요 (HTTP " + r.s + ").", "err");
+      }
+    })
+    .catch(function(){ setAiMsg("주소를 찾지 못했어요. Worker 주소를 다시 확인해 주세요.", "err"); });
+});
 
 var sheetBack = document.getElementById("sheetBack");
 function openSheet(){ sheetBack.classList.add("open"); }
@@ -1181,7 +1599,7 @@ if(pc) pc.addEventListener("click", function(){
 })();
 
 paint(); resize();
-window.__cs = { ask: ask, analyze: analyze, rank: rank, ITEMS: ITEMS, state: S };
+window.__cs = { ask: ask, askLocal: askLocal, analyze: analyze, rank: rank, ITEMS: ITEMS, state: S, ai: AI, aiReady: aiReady, aiBase: aiBase, compressImage: compressImage, renderLocal: renderLocal, sendImage: sendImage, setPending: function(p){ pendingImg = p; refreshAttach(); }, pending: function(){ return pendingImg; } };
 })();
 </script>
 <script>
