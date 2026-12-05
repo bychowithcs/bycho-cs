@@ -430,10 +430,23 @@
       <button data-k="bycho_cs_shop_type" data-v="team">디자이너 매장</button>
     </div>
 
-    <label class="form-label">매직·염색·커트</label>
-    <div class="seg" id="segExtra">
-      <button data-k="bycho_cs_extra_services" data-v="yes">가능</button>
-      <button data-k="bycho_cs_extra_services" data-v="no">불가</button>
+    <label class="form-label">매직</label>
+    <div class="seg" id="segMagic">
+      <button data-k="bycho_cs_magic" data-v="yes">가능</button>
+      <button data-k="bycho_cs_magic" data-v="no">불가</button>
+    </div>
+
+    <label class="form-label">염색</label>
+    <div class="seg" id="segDye">
+      <button data-k="bycho_cs_dye" data-v="no">불가</button>
+      <button data-k="bycho_cs_dye" data-v="black">블랙염색만</button>
+      <button data-k="bycho_cs_dye" data-v="color">컬러염색 가능</button>
+    </div>
+
+    <label class="form-label">커트</label>
+    <div class="seg" id="segCut">
+      <button data-k="bycho_cs_cut" data-v="yes">가능</button>
+      <button data-k="bycho_cs_cut" data-v="no">불가</button>
     </div>
 
     <label class="form-label" for="parkIn">주차</label>
@@ -445,7 +458,7 @@
       <div><input class="form-input" type="text" id="retMax" inputmode="numeric" placeholder="한 팩 이상 예: 15만"></div>
     </div>
 
-    <p class="sheet-note">지점마다 조건이 다르니 실제 금액과 주차 안내를 그대로 적어 두면 멘트가 그대로 완성돼.</p>
+    <p class="sheet-note">지점마다 조건이 다르니 실제 금액과 주차 안내를 그대로 적어 두시면 멘트가 자동으로 완성됩니다.</p>
     <div class="sheet-actions">
       <button class="btn-secondary" id="lockBtn">잠금 (비밀번호 다시 묻기)</button>
       <button class="btn-primary" id="sheetClose">닫기</button>
@@ -469,7 +482,9 @@ function set(k, v){ try{ LS.setItem(k, v); }catch(e){} }
 
 var S = {
   shop: get("bycho_cs_shop_type","team"),
-  extra: get("bycho_cs_extra_services","no"),
+  magic: get("bycho_cs_magic","no"),
+  dye: get("bycho_cs_dye","no"),
+  cut: get("bycho_cs_cut","no"),
   parking: get("bycho_cs_parking",""),
   retouch: get("bycho_cs_retouch_price","")
 };
@@ -522,6 +537,20 @@ function copyText(txt){
 }
 
 /* settings-aware message */
+function canService(item){
+  var t = (item && item.title) ? item.title : "";
+  if(/매직/.test(t) && !/염색|커트|컷/.test(t)) return S.magic === "yes";
+  if(/블랙|톤다운|오먹/.test(t)) return S.dye === "black" || S.dye === "color";
+  if(/염색|탈색|뿌염|애쉬|매트|브라운/.test(t) && !/커트|컷/.test(t)) return S.dye === "color";
+  if(/커트|레이어드|컷/.test(t) && !/염색|탈색|매직/.test(t)) return S.cut === "yes";
+  if(/복합/.test(t) || (/매직|염색|탈색/.test(t) && /커트|컷/.test(t))){
+    if(/탈색/.test(t) && S.dye !== "color") return false;
+    if(/매직/.test(t) && S.magic !== "yes") return false;
+    if(/커트|컷/.test(t) && S.cut !== "yes") return false;
+    return S.magic === "yes" || S.dye !== "no" || S.cut === "yes";
+  }
+  return S.magic === "yes" || S.dye !== "no" || S.cut === "yes";
+}
 function fill(txt, item){
   if(!txt) return "";
   var out = txt;
@@ -534,7 +563,7 @@ function fill(txt, item){
     var vals = [mn || "[금액]", mx || "[금액]"];
     out = out.replace(/\[금액\]/g, function(){ var v = vals[Math.min(i, vals.length-1)]; i++; return v; });
   }
-  if(S.extra === "yes"){
+  if(canService(item)){
     out = out.split("[불가 매장용]").join("[가능 매장용]");
   }
   return out;
@@ -542,7 +571,7 @@ function fill(txt, item){
 function pickMsg(item){
   var msgs = item.msgs || [];
   if(msgs.length > 1){
-    var want = (S.extra === "yes") ? "가능" : "불가";
+    var want = canService(item) ? "가능" : "불가";
     for(var i=0;i<msgs.length;i++){
       if(msgs[i].label && msgs[i].label.indexOf(want) >= 0) return fill(msgs[i].text, item);
     }
@@ -554,10 +583,14 @@ function shopNote(item){
   var t = item.title || "";
   if(!/커트|레이어드|매직|복합|염색|탈색/.test(t)) return "";
   if(/금액|할증|단가|가격|비용|얼마/.test(t)) return "";
-  if(S.shop === "solo"){
-    return "1인샵 기준: 커트·염색까지 같은 날 약속하지 말고, 가능한 범위와 다른 날 일정을 함께 제시해.";
-  }
-  return "디자이너 매장 기준: 배정된 디자이너의 가능 범위를 예약 단계에서 대조하고, 복합은 '현장 조율'로만 말해.";
+  var cap = [];
+  cap.push("매직 " + (S.magic==="yes"?"가능":"불가"));
+  cap.push("염색 " + (S.dye==="color"?"컬러 가능":(S.dye==="black"?"블랙만 가능":"불가")));
+  cap.push("커트 " + (S.cut==="yes"?"가능":"불가"));
+  var base = (S.shop === "solo")
+    ? "1인샵 기준: 가능하지 않은 시술은 같은 날 약속하지 마시고, 가능한 범위와 외부 시술 후 일정을 함께 안내해 주세요."
+    : "디자이너 매장 기준: 배정된 디자이너의 가능 범위를 예약 단계에서 확인하고, 복합 시술은 '현장 조율'로 안내해 주세요.";
+  return base + " (현재 설정: " + cap.join(" · ") + ")";
 }
 
 /* ---------------- matching ---------------- */
@@ -773,12 +806,6 @@ function answerCard(item, opts){
 
   var msgs = item.msgs || [];
   var msgText = pickMsg(item);
-  if(msgs.length > 1){
-    var want = (S.extra === "yes") ? "가능" : "불가";
-    for(var i=0;i<msgs.length;i++){
-      if(msgs[i].label && msgs[i].label.indexOf(want)>=0){ msgText = fill(msgs[i].text, item); break; }
-    }
-  }
   card.appendChild(secRaw("복붙 멘트", msgNode(msgText), lbl()));
 
   if(opts.more && opts.more.length){
@@ -1039,16 +1066,27 @@ fileInput.addEventListener("change", function(){
 
 /* ---------------- settings ---------------- */
 function pillText(){
-  var a = (S.shop === "solo") ? "1인샵" : "디자이너 매장";
-  var b = (S.extra === "yes") ? "시술가능" : "시술불가";
+  var a = (S.shop === "solo") ? "1인샵" : "디자이너";
+  var arr = [];
+  if(S.magic === "yes") arr.push("매직");
+  if(S.dye === "color") arr.push("컬러염색");
+  else if(S.dye === "black") arr.push("블랙염색");
+  if(S.cut === "yes") arr.push("커트");
+  var b = arr.length ? arr.join("·") : "붙임머리 전담";
   return a + " · " + b;
 }
 function paint(){
   document.querySelectorAll("#segShop button").forEach(function(b){
     b.classList.toggle("on", b.getAttribute("data-v") === S.shop);
   });
-  document.querySelectorAll("#segExtra button").forEach(function(b){
-    b.classList.toggle("on", b.getAttribute("data-v") === S.extra);
+  document.querySelectorAll("#segMagic button").forEach(function(b){
+    b.classList.toggle("on", b.getAttribute("data-v") === S.magic);
+  });
+  document.querySelectorAll("#segDye button").forEach(function(b){
+    b.classList.toggle("on", b.getAttribute("data-v") === S.dye);
+  });
+  document.querySelectorAll("#segCut button").forEach(function(b){
+    b.classList.toggle("on", b.getAttribute("data-v") === S.cut);
   });
   document.getElementById("parkIn").value = S.parking;
   document.getElementById("retMin").value = retMin();
@@ -1059,7 +1097,10 @@ function paint(){
 document.querySelectorAll(".seg button").forEach(function(b){
   b.addEventListener("click", function(){
     var k = b.getAttribute("data-k"), v = b.getAttribute("data-v");
-    if(k === "bycho_cs_shop_type") S.shop = v; else S.extra = v;
+    if(k === "bycho_cs_shop_type") S.shop = v;
+    else if(k === "bycho_cs_magic") S.magic = v;
+    else if(k === "bycho_cs_dye") S.dye = v;
+    else if(k === "bycho_cs_cut") S.cut = v;
     set(k, v); paint();
   });
 });
