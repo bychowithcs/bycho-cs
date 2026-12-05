@@ -460,6 +460,7 @@
 
     <p class="sheet-note">지점마다 조건이 다르니 실제 금액과 주차 안내를 그대로 적어 두시면 멘트가 자동으로 완성됩니다.</p>
     <div class="sheet-actions">
+      <button class="btn-secondary" id="refreshAppBtn">최신 버전 새로고침</button>
       <button class="btn-secondary" id="lockBtn">잠금 (비밀번호 다시 묻기)</button>
       <button class="btn-primary" id="sheetClose">닫기</button>
     </div>
@@ -1119,6 +1120,14 @@ function openSheet(){ sheetBack.classList.add("open"); }
 function closeSheet(){ sheetBack.classList.remove("open"); }
 document.getElementById("shopPill").addEventListener("click", openSheet);
 document.getElementById("sheetClose").addEventListener("click", closeSheet);
+document.getElementById("refreshAppBtn").addEventListener("click", function(){
+  if("caches" in window){
+    caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); })
+      .then(function(){ location.replace(location.pathname + "?v=" + Date.now()); });
+  } else {
+    location.replace(location.pathname + "?v=" + Date.now());
+  }
+});
 sheetBack.addEventListener("click", function(e){ if(e.target === sheetBack) closeSheet(); });
 
 var pc = document.getElementById("promptCopy");

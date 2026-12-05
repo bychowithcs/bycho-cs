@@ -1,5 +1,5 @@
 /* BY CHO CS 비서 service worker */
-const CACHE = "bycho-cs-v3";
+const CACHE = "bycho-cs-v4";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest",
   "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
@@ -19,10 +19,10 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
-  // 화면(문서)은 네트워크 먼저 → 새 버전이 바로 반영되고, 끊기면 캐시로 연다
+  // 화면(문서)은 네트워크 먼저(HTTP 캐시 우회) → 새 버전이 바로 반영되고, 끊기면 캐시로 연다
   if (req.mode === "navigate") {
     e.respondWith(
-      fetch(req).then((res) => {
+      fetch(new Request(req.url, { cache: "no-store" })).then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put("./index.html", copy));
         return res;
