@@ -96,6 +96,8 @@
   .tk-badge.hold_human{background:var(--accent-red-bg);border-color:var(--accent-red);color:var(--accent-red)}
   .tk-badge.draft_only{background:var(--surface-sub);border-color:var(--border);color:var(--text-sub)}
   .tk-badge.send_failed{background:#FFF7E6;border-color:#F59E0B;color:#92400E}
+  .tk-badge.waiting{background:#EEF2FF;border-color:#6366F1;color:#3730A3}
+  .tk-st.waiting{background:#EEF2FF;color:#3730A3}
   .tk-holdbox{margin-top:9px;background:var(--accent-red-bg);border:1px solid var(--accent-red);
     border-radius:11px;padding:10px 11px;font-size:12px;line-height:1.55;color:#7F1D1D;word-break:keep-all}
   .tk-holdbox b{display:block;font-size:11.5px;font-weight:800;margin-bottom:3px}
@@ -466,7 +468,7 @@
     <div class="tk-auto" id="inboxAutoRow">
       <div class="tk-auto-txt">
         <b>자동 발송</b>
-        <span id="inboxAutoSub">켜 두면 일반 문의에는 BY CHO AI가 바로 답장합니다. 클레임·민감 건은 자동으로 보류합니다.</span>
+        <span id="inboxAutoSub">켜 두면 마지막 메시지 뒤 3분이 지나 BY CHO AI가 한 번에 답장합니다. 클레임·민감 건은 자동으로 보류합니다.</span>
       </div>
       <button class="tk-switch" id="inboxAutoBtn" role="switch" aria-checked="false" aria-label="자동 발송 켜고 끄기">
         <span class="dot"></span><span id="inboxAutoLabel">불러오는 중</span>
@@ -1679,6 +1681,7 @@ var inboxItems = [];
 var inboxTimer = null;
 var inboxBusy = false;
 var inboxCfg = { autoSend: null, sendToken: "" };
+var DEBOUNCE_SEC = 180;   // 서버(/api/health debounceSec)와 같은 3분
 var SEND_LABEL = {
   auto_sent: "자동 발송 완료",
   manual_sent: "수동 전송 완료",
@@ -1686,6 +1689,30 @@ var SEND_LABEL = {
   draft_only: "초안 대기",
   send_failed: "전송 실패"
 };
+
+/* 마지막 메시지 뒤 3분이 지나면 서버 cron 이 분석·발송한다.
+   카드에는 남은 시간을 초 단위로 보여 주고, 급하면 '지금 바로 분석'을 누르게 한다. */
+function debounceLeft(it){
+  var t = Date.parse(String((it && it.sendAfter) || ""));
+  if(!t) return 0;
+  var left = t - Date.now();
+  return left > 0 ? left : 0;
+}
+function debounceLabel(it){
+  var left = Math.ceil(debounceLeft(it) / 1000);
+  if(left <= 0) return "3분 대기 끝 · 곧 자동 발송";
+  var m = Math.floor(left / 60), s = left % 60;
+  if(m > 0) return "3분 대기 중 · 약 " + m + "분 " + s + "초 후 자동 발송";
+  return "3분 대기 중 · 약 " + s + "초 후 자동 발송";
+}
+function tickWaitingBadges(){
+  if(!document.querySelectorAll) return;
+  var nodes = document.querySelectorAll(".tk-badge.waiting");
+  for(var i=0;i<nodes.length;i++){
+    var sa = nodes[i].getAttribute("data-send-after");
+    if(sa) nodes[i].textContent = debounceLabel({ sendAfter: sa });
+  }
+}
 
 function inboxIsOpen(){
   var p = document.getElementById("page-inbox");
@@ -1762,8 +1789,8 @@ function paintAuto(){
       s.textContent = "톡톡 보내기 토큰이 아직 없어 모든 문의가 초안으로만 쌓입니다.";
     } else {
       s.textContent = on
-        ? "켜 두면 일반 문의에는 BY CHO AI가 바로 답장합니다. 클레임·민감 건은 자동으로 보류합니다."
-        : "꺼 두면 모든 문의가 초안으로 쌓이고, 확인하신 뒤 직접 전송하시면 됩니다.";
+        ? "켜 두면 마지막 메시지 뒤 3분이 지나 BY CHO AI가 한 번에 답장합니다. 클레임·민감 건은 자동으로 보류합니다."
+        : "꺼 두면 모든 문의가 3분 뒤 초안으로 쌓이고, 확인하신 뒤 직접 전송하시면 됩니다.";
     }
   }
 }
@@ -1809,6 +1836,11 @@ function inboxToggleAuto(){
 function sendBadges(it){
   var box = el("div", "tk-badges");
   var ss = String(it.sendStatus || "");
+  if((it.status || "") === "waiting"){
+    var wb = el("span", "tk-badge waiting", debounceLabel(it));
+    if(it.sendAfter) wb.setAttribute("data-send-after", String(it.sendAfter));
+    box.appendChild(wb);
+  }
   if(SEND_LABEL[ss]) box.appendChild(el("span", "tk-badge " + ss, SEND_LABEL[ss]));
   else if((it.status || "") === "analyzing") box.appendChild(el("span", "tk-badge draft_only", "분석 중 · 자동발송 대기"));
   return box.children.length ? box : null;
@@ -1955,8 +1987,8 @@ function inboxCard(it, opts){
   if(ai.model) meta += " · " + String(ai.model).replace(/^gemini-/, "");
   left.appendChild(el("div", "tk-meta", meta));
   h.appendChild(left);
-  h.appendChild(el("span", "tk-st" + (st === "ready" ? " ready" : st === "failed" ? " failed" : ""),
-    st === "ready" ? "AI 분석 완료" : st === "failed" ? "분석 실패" : "분석 중"));
+  h.appendChild(el("span", "tk-st" + (st === "ready" ? " ready" : st === "failed" ? " failed" : st === "waiting" ? " waiting" : ""),
+    st === "ready" ? "AI 분석 완료" : st === "failed" ? "분석 실패" : st === "waiting" ? "3분 대기 중" : "분석 중"));
   card.appendChild(h);
 
   var bdg = sendBadges(it);
@@ -1992,6 +2024,11 @@ function inboxCard(it, opts){
     var s4 = sec("매장이 지켜야 하는 선", ai.stance, "④");
     if(s4) card.appendChild(s4);
     card.appendChild(secRaw("보낼 멘트 (수정해서 전송할 수 있습니다)", msgEditor(it), "⑤"));
+  } else if(st === "waiting"){
+    var wn = el("div", "sec");
+    wn.appendChild(el("div", "sec-lbl", "3분 대기 중 (일괄 답장)"));
+    wn.appendChild(el("p", null, "고객이 메시지를 나눠 보내는 중일 수 있어 마지막 메시지 뒤 3분을 기다렸다가 한 번에 답합니다. 3분이 지나면 자동으로 분석해서 보냅니다. 급하면 아래 지금 바로 분석을 눌러 주세요."));
+    card.appendChild(wn);
   } else if(st === "failed"){
     card.appendChild(warnNote(ai.message || "AI 분석이 끝나지 않았습니다. 다시 분석을 눌러 주세요."));
   } else {
@@ -2002,6 +2039,11 @@ function inboxCard(it, opts){
   }
 
   var act = el("div", "tk-act");
+  if(st === "waiting"){
+    var nb = el("button", "tk-btn", "지금 바로 분석");
+    nb.addEventListener("click", function(){ inboxReanalyze(it.id, nb, "지금 바로 분석"); });
+    act.appendChild(nb);
+  }
   if(st === "failed" || (st === "analyzing" && inboxAge(it.receivedAt) > 60000)){
     var rb = el("button", "tk-btn", "다시 분석");
     rb.addEventListener("click", function(){ inboxReanalyze(it.id, rb); });
@@ -2071,6 +2113,8 @@ function renderThreadInbox(items){
     var rec = threadInboxNodes[it.id];
     if(!rec){ fresh.push(it); return; }
     var sig = String(it.status || "") + "|" + String(it.sendStatus || "");
+    // 3분 대기 카드는 남은 시간이 줄어드는 것이 보이게 10초마다 다시 그린다.
+    if((it.status || "") === "waiting") sig += "|" + Math.ceil(debounceLeft(it) / 10000);
     if(rec.sig !== sig){
       var nc = inboxCard(it, { hideText:true });
       if(rec.card && rec.card.parentNode) rec.card.parentNode.replaceChild(nc, rec.card);
@@ -2088,7 +2132,8 @@ function renderThreadInbox(items){
     threadInboxNodes[it.id] = {
       bubble: bubble,
       card: card,
-      sig: String(it.status || "") + "|" + String(it.sendStatus || "")
+      sig: String(it.status || "") + "|" + String(it.sendStatus || "") +
+        ((it.status || "") === "waiting" ? "|" + Math.ceil(debounceLeft(it) / 10000) : "")
     };
     threadInboxOrder.push(it.id);
   });
@@ -2155,8 +2200,9 @@ function inboxDelete(id){
   }).catch(function(){ toast("서버에 연결하지 못했습니다"); });
 }
 
-function inboxReanalyze(id, btn){
+function inboxReanalyze(id, btn, restoreLabel){
   if(!aiReady() || !id) return;
+  var back = restoreLabel || "다시 분석";
   if(btn) btn.textContent = "분석 중...";
   var p;
   try{
@@ -2170,11 +2216,11 @@ function inboxReanalyze(id, btn){
       toast("다시 분석했습니다");
       inboxLoad();
     } else {
-      if(btn) btn.textContent = "다시 분석";
+      if(btn) btn.textContent = back;
       toast((r.j && r.j.message) || "다시 분석하지 못했습니다");
     }
   }).catch(function(){
-    if(btn) btn.textContent = "다시 분석";
+    if(btn) btn.textContent = back;
     toast("서버에 연결하지 못했습니다");
   });
 }
@@ -2234,6 +2280,7 @@ document.getElementById("inboxRefresh").addEventListener("click", function(){
 });
 document.getElementById("inboxClear").addEventListener("click", inboxClearAll);
 document.getElementById("inboxAutoBtn").addEventListener("click", inboxToggleAuto);
+if(typeof setInterval === "function") setInterval(tickWaitingBadges, 1000);
 
 /* ---------------- PIN lock (PWA only) ---------------- */
 (function(){
@@ -2286,6 +2333,7 @@ window.__cs = { ask: ask, askLocal: askLocal, analyze: analyze, rank: rank, ITEM
   inbox: { load: inboxLoad, items: function(){ return inboxItems; }, card: inboxCard, render: renderInbox, delete: inboxDelete, unread: inboxUnread, markSeen: inboxMarkSeen, time: inboxTime,
     send: inboxSend, toggleAuto: inboxToggleAuto, cfg: function(){ return inboxCfg; }, autoLabel: paintAuto,
     renderThread: renderThreadInbox, edit: msgEditor, sendFromCard: ttSendFromCard, clearThread: clearThreadInbox,
+    debounceLabel: debounceLabel, debounceLeft: debounceLeft, reanalyze: inboxReanalyze,
     threadIds: function(){ return threadInboxOrder.slice(); } } };
 })();
 </script>
