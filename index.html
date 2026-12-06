@@ -39,6 +39,41 @@
     font-size:11.5px;font-weight:600;color:var(--text);white-space:nowrap;max-width:52vw}
   .shop-pill span.txt{overflow:hidden;text-overflow:ellipsis}
   .shop-pill:active{background:#E8EAED}
+  .top-right{display:flex;align-items:center;gap:6px;min-width:0}
+
+  /* ---------- 톡톡 수신함 ---------- */
+  .inbox-btn{position:relative;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);
+    background:var(--surface);border-radius:999px;padding:6px 10px;font-size:11.5px;font-weight:700;
+    white-space:nowrap;color:var(--text)}
+  .inbox-btn:active{background:var(--surface-sub)}
+  .inbox-btn .ic{font-size:12.5px;line-height:1}
+  .inbox-btn .badge{position:absolute;top:-5px;right:-3px;min-width:17px;height:17px;border-radius:9px;
+    background:var(--accent-red);color:#fff;font-size:10.5px;font-weight:800;display:none;
+    align-items:center;justify-content:center;padding:0 4px;border:2px solid var(--surface);line-height:1}
+  .inbox-btn .badge.on{display:flex}
+  .inbox-sub{font-size:12px;color:var(--text-sub);margin:2px 0 12px;line-height:1.55;word-break:keep-all}
+  .tk-card{background:var(--surface);border-radius:var(--radius);padding:15px;margin-bottom:10px;
+    border:1px solid rgba(0,0,0,.04);box-shadow:0 1px 3px rgba(0,0,0,.03)}
+  .tk-h{display:flex;align-items:flex-start;gap:9px}
+  .tk-user{font-size:13px;font-weight:800;letter-spacing:-.01em}
+  .tk-meta{font-size:11px;color:var(--text-muted);margin-top:2px}
+  .tk-st{margin-left:auto;flex:0 0 auto;font-size:10.5px;font-weight:800;border-radius:7px;padding:3px 7px;
+    background:var(--surface-sub);color:var(--text-sub);white-space:nowrap}
+  .tk-st.ready{background:var(--accent-green-bg);color:#15803D}
+  .tk-st.failed{background:var(--accent-red-bg);color:var(--accent-red)}
+  .tk-msg{margin-top:11px;font-size:13.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word;
+    background:var(--surface-sub);border-radius:12px;padding:11px 12px}
+  .tk-img{display:block;width:100%;max-height:240px;object-fit:contain;border-radius:12px;
+    background:var(--surface-sub);margin-top:9px}
+  .tk-tag{display:inline-block;margin-top:9px;font-size:10.5px;font-weight:700;color:#7C4A03;
+    background:#FFF7E6;border:1px solid #FDE7BF;border-radius:7px;padding:3px 8px}
+  .tk-act{display:flex;gap:6px;justify-content:flex-end;margin-top:12px}
+  .tk-btn{border:1px solid var(--border);background:var(--surface-sub);border-radius:10px;
+    padding:8px 12px;font-size:12px;font-weight:700;color:var(--text)}
+  .tk-btn.danger{color:var(--accent-red)}
+  .tk-btn:active{opacity:.85}
+  .inbox-empty{text-align:center;padding:28px 12px;color:var(--text-muted);font-size:13px;
+    line-height:1.7;white-space:pre-line}
 
   /* ---------- pages ---------- */
   .page{display:none;padding:14px 16px calc(var(--tab-h) + var(--safe-b) + 24px)}
@@ -322,10 +357,16 @@
     <span class="logo-tile" aria-hidden="true"></span>
     <div class="top-title">BY CHO<em>CS 비서</em></div>
   </div>
-  <button class="shop-pill" id="shopPill" aria-label="내 매장 기준 설정">
-    <span class="txt" id="shopPillTxt">디자이너 매장 · 시술불가</span>
-    <span aria-hidden="true">⚙️</span>
-  </button>
+  <div class="top-right">
+    <button class="inbox-btn" id="inboxBtn" aria-label="톡톡 수신함">
+      <span class="ic">💬</span><span>톡톡</span>
+      <span class="badge" id="inboxBadge">0</span>
+    </button>
+    <button class="shop-pill" id="shopPill" aria-label="내 매장 기준 설정">
+      <span class="txt" id="shopPillTxt">디자이너 매장 · 시술불가</span>
+      <span aria-hidden="true">⚙️</span>
+    </button>
+  </div>
 </header>
 
 <main class="page active" id="page-ask">
@@ -365,6 +406,20 @@
     <input class="search-box" type="text" id="searchQ" placeholder="질문 검색 — 예: 16인치, 백금발, 리터치">
     <div class="filters" id="filtersQ"></div>
     <div id="listQ"></div>
+  </div>
+</main>
+
+<main class="page" id="page-inbox">
+  <div class="inner">
+    <div class="m-head">
+      <h2>톡톡 수신함</h2>
+      <button class="tk-btn" id="inboxRefresh">새로고침</button>
+    </div>
+    <p class="inbox-sub" id="inboxSub">마곡본점 네이버 톡톡으로 들어온 문의입니다. 이 창을 열어 두면 10초마다 새 문의를 확인합니다.</p>
+    <div id="inboxList"></div>
+    <div id="inboxFoot" style="margin-top:14px;display:none">
+      <button class="btn-secondary" id="inboxClear">확인한 문의 모두 지우기</button>
+    </div>
   </div>
 </main>
 
@@ -788,12 +843,12 @@ function caseNode(c){
   }
   return wrap;
 }
-function msgNode(text){
+function msgNode(text, label){
   var wrap = el("div");
   wrap.appendChild(el("div","msgbox",text));
   var row = el("div","copy-row");
-  var b = el("button","btn-copy","복사");
-  b.setAttribute("aria-label","멘트 복사");
+  var b = el("button","btn-copy", label || "복사");
+  b.setAttribute("aria-label", label || "멘트 복사");
   b.addEventListener("click", function(){ copyText(text); });
   row.appendChild(b);
   wrap.appendChild(row);
@@ -1327,6 +1382,7 @@ function showTab(name){
   var comp = document.getElementById("composer");
   if(comp) comp.classList.toggle("show", name === "ask");
   tabBtns.forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab")===name); });
+  if(name === "inbox"){ openInbox(); } else { closeInbox(); }
   window.scrollTo(0,0);
 }
 tabBtns.forEach(function(b){
@@ -1553,6 +1609,294 @@ if(pc) pc.addEventListener("click", function(){
   copyText("바이초 CS 비서에 올린 고객 캡처 기준, 이 상황에 맞는 답장 멘트 만들어줘");
 });
 
+/* ---------------- 네이버 톡톡 수신함 ---------------- */
+var INBOX_SEEN_KEY = "bycho_cs_inbox_seen";
+var inboxItems = [];
+var inboxTimer = null;
+var inboxBusy = false;
+
+function inboxIsOpen(){
+  var p = document.getElementById("page-inbox");
+  return !!(p && p.classList && p.classList.contains("active"));
+}
+function inboxSeen(){ return get(INBOX_SEEN_KEY, ""); }
+function inboxUnread(){
+  var seen = inboxSeen(), n = 0;
+  for(var i=0;i<inboxItems.length;i++){
+    var t = String((inboxItems[i] && inboxItems[i].receivedAt) || "");
+    if(!seen || t > seen) n++;
+  }
+  return n;
+}
+function paintBadge(){
+  var b = document.getElementById("inboxBadge");
+  if(!b) return;
+  var n = inboxUnread();
+  b.textContent = n > 99 ? "99+" : String(n);
+  if(n > 0) b.classList.add("on"); else b.classList.remove("on");
+}
+function inboxMarkSeen(){
+  var newest = "";
+  for(var i=0;i<inboxItems.length;i++){
+    var t = String((inboxItems[i] && inboxItems[i].receivedAt) || "");
+    if(t > newest) newest = t;
+  }
+  if(newest) set(INBOX_SEEN_KEY, newest);
+  paintBadge();
+}
+function pad2(n){ return (n < 10 ? "0" : "") + n; }
+function sameDay(a, b){
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+function inboxTime(iso){
+  var d = new Date(iso);
+  if(!iso || isNaN(d.getTime())) return "방금";
+  var now = new Date();
+  var hm = pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  if(sameDay(d, now)) return hm;
+  var y = new Date(now.getTime() - 86400000);
+  if(sameDay(d, y)) return "어제 " + hm;
+  return (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + hm;
+}
+function inboxAge(iso){
+  var t = Date.parse(iso);
+  return t ? (Date.now() - t) : 0;
+}
+function shortUser(u){
+  var s = String(u || "");
+  if(!s) return "고객";
+  if(s.length <= 8) return s;
+  return s.slice(0, 6) + "…";
+}
+
+function inboxLoad(done){
+  if(!aiReady()){ inboxItems = []; renderInbox("offline"); if(done) done(); return; }
+  if(inboxBusy) return;
+  inboxBusy = true;
+  var p;
+  try{
+    p = fetch(aiBase() + "/api/talktalk/inbox", { method: "GET", headers: { "X-Bycho-Pin": AI_PIN } });
+  }catch(e){
+    inboxBusy = false;
+    renderInbox("error", "서버 주소 형식이 올바르지 않습니다.");
+    if(done) done();
+    return;
+  }
+  p.then(function(res){
+    return res.json().catch(function(){ return null; }).then(function(j){ return { s: res.status, j: j }; });
+  }).then(function(r){
+    inboxBusy = false;
+    var j = r.j;
+    if(r.s === 200 && j && j.ok && j.items){
+      inboxItems = j.items;
+      renderInbox("");
+      if(inboxIsOpen()) inboxMarkSeen(); else paintBadge();
+    } else if(r.s === 401){
+      renderInbox("error", "비밀번호가 맞지 않습니다. 앱을 다시 열어 주세요.");
+    } else if(r.s === 503){
+      renderInbox("error", (j && j.message) || "수신함 저장소가 아직 연결되지 않았습니다.");
+    } else {
+      renderInbox("error", (j && j.message) || "수신함을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.");
+    }
+    if(done) done();
+  }).catch(function(){
+    inboxBusy = false;
+    renderInbox("error", "서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    if(done) done();
+  });
+}
+
+function renderInbox(mode, msg){
+  var list = document.getElementById("inboxList");
+  if(!list) return;
+  list.innerHTML = "";
+  var foot = document.getElementById("inboxFoot");
+  if(foot) foot.style.display = inboxItems.length ? "" : "none";
+
+  if(mode === "offline"){
+    list.appendChild(infoCard("톡톡 수신함을 켜려면 AI 서버가 필요합니다",
+      "⚙️ 내 매장 기준 → 고급 · AI 서버 연결에서 서버 주소를 넣어 주세요.",
+      "연결되면 마곡본점 톡톡으로 들어온 문의가 여기에 자동으로 쌓입니다."));
+    return;
+  }
+  if(mode === "error"){
+    list.appendChild(infoCard("수신함을 불러오지 못했습니다", msg, "새로고침을 눌러 다시 시도해 주세요."));
+    return;
+  }
+  if(!inboxItems.length){
+    list.appendChild(el("div", "inbox-empty", "아직 들어온 톡톡 문의가 없습니다.\n새 문의가 오면 이 화면에 자동으로 표시됩니다."));
+    return;
+  }
+  inboxItems.forEach(function(it){ list.appendChild(inboxCard(it)); });
+}
+
+function inboxCard(it){
+  it = it || {};
+  var st = it.status || "analyzing";
+  var ai = it.ai || {};
+  var card = el("article", "tk-card");
+
+  var h = el("div", "tk-h");
+  var left = el("div");
+  left.style.minWidth = "0";
+  left.appendChild(el("div", "tk-user", "고객 " + shortUser(it.user)));
+  var meta = inboxTime(it.receivedAt);
+  if(ai.model) meta += " · " + String(ai.model).replace(/^gemini-/, "");
+  left.appendChild(el("div", "tk-meta", meta));
+  h.appendChild(left);
+  h.appendChild(el("span", "tk-st" + (st === "ready" ? " ready" : st === "failed" ? " failed" : ""),
+    st === "ready" ? "AI 분석 완료" : st === "failed" ? "분석 실패" : "분석 중"));
+  card.appendChild(h);
+
+  if(it.text) card.appendChild(el("div", "tk-msg", it.text));
+  if(it.imageUrl){
+    var im = document.createElement("img");
+    im.className = "tk-img";
+    im.src = it.imageUrl;
+    im.alt = "고객이 보낸 사진";
+    card.appendChild(im);
+    if(ai.imageRead === false) card.appendChild(el("div", "tk-tag", "사진 자동 읽기 실패 · 앱에서 직접 확인"));
+  }
+
+  if(ai.reply){
+    var s1 = sec("원장님께", ai.verdict, "①");
+    if(s1) card.appendChild(s1);
+    if(ai.rule){
+      var reg = el("div", "sec");
+      reg.appendChild(el("div", "sec-lbl", "② 적용 규정"));
+      reg.appendChild(el("div", "rule-line", ai.rule));
+      card.appendChild(reg);
+    }
+    var s3 = sec("고객은 왜 그렇게 느낄까", ai.why, "③");
+    if(s3) card.appendChild(s3);
+    var s4 = sec("매장이 지켜야 하는 선", ai.stance, "④");
+    if(s4) card.appendChild(s4);
+    card.appendChild(secRaw("복붙 멘트", msgNode(ai.reply, "멘트 복사"), "⑤"));
+  } else if(st === "failed"){
+    card.appendChild(warnNote(ai.message || "AI 분석이 끝나지 않았습니다. 다시 분석을 눌러 주세요."));
+  } else {
+    var wait = el("div", "sec");
+    wait.appendChild(el("div", "sec-lbl", "AI 분석 중"));
+    wait.appendChild(el("p", null, "BY CHO AI가 본사 규정과 실제 응대를 보고 판단을 만들고 있습니다. 이 화면은 10초마다 자동으로 새로고침됩니다."));
+    card.appendChild(wait);
+  }
+
+  var act = el("div", "tk-act");
+  if(st === "failed" || (st === "analyzing" && inboxAge(it.receivedAt) > 60000)){
+    var rb = el("button", "tk-btn", "다시 분석");
+    rb.addEventListener("click", function(){ inboxReanalyze(it.id, rb); });
+    act.appendChild(rb);
+  }
+  var del = el("button", "tk-btn danger", "완료 · 삭제");
+  del.addEventListener("click", function(){ inboxDelete(it.id); });
+  act.appendChild(del);
+  card.appendChild(act);
+  return card;
+}
+
+function inboxDelete(id){
+  if(!aiReady() || !id) return;
+  var p;
+  try{
+    p = fetch(aiBase() + "/api/talktalk/inbox/" + encodeURIComponent(id),
+      { method: "DELETE", headers: { "X-Bycho-Pin": AI_PIN } });
+  }catch(e){ toast("삭제하지 못했습니다"); return; }
+  p.then(function(res){
+    return res.json().catch(function(){ return null; }).then(function(j){ return { s: res.status, j: j }; });
+  }).then(function(r){
+    if(r.s === 200 && r.j && r.j.ok){
+      var next = [];
+      for(var i=0;i<inboxItems.length;i++){ if(inboxItems[i].id !== id) next.push(inboxItems[i]); }
+      inboxItems = next;
+      renderInbox("");
+      paintBadge();
+      toast("수신함에서 지웠습니다");
+    } else if(r.s === 401){
+      toast("비밀번호가 맞지 않습니다");
+    } else {
+      toast((r.j && r.j.message) || "삭제하지 못했습니다");
+    }
+  }).catch(function(){ toast("서버에 연결하지 못했습니다"); });
+}
+
+function inboxReanalyze(id, btn){
+  if(!aiReady() || !id) return;
+  if(btn) btn.textContent = "분석 중...";
+  var p;
+  try{
+    p = fetch(aiBase() + "/api/talktalk/inbox/" + encodeURIComponent(id) + "/reanalyze",
+      { method: "POST", headers: { "Content-Type": "application/json", "X-Bycho-Pin": AI_PIN }, body: "{}" });
+  }catch(e){ toast("다시 분석하지 못했습니다"); return; }
+  p.then(function(res){
+    return res.json().catch(function(){ return null; }).then(function(j){ return { s: res.status, j: j }; });
+  }).then(function(r){
+    if(r.s === 200 && r.j && r.j.ok){
+      toast("다시 분석했습니다");
+      inboxLoad();
+    } else {
+      if(btn) btn.textContent = "다시 분석";
+      toast((r.j && r.j.message) || "다시 분석하지 못했습니다");
+    }
+  }).catch(function(){
+    if(btn) btn.textContent = "다시 분석";
+    toast("서버에 연결하지 못했습니다");
+  });
+}
+
+function inboxClearAll(){
+  if(!aiReady() || !inboxItems.length) return;
+  var ok = true;
+  try{ if(typeof confirm === "function") ok = confirm("확인한 톡톡 문의를 모두 지울까요? 지운 문의는 되돌릴 수 없습니다."); }catch(e){}
+  if(!ok) return;
+  var p;
+  try{
+    p = fetch(aiBase() + "/api/talktalk/inbox/clear",
+      { method: "POST", headers: { "Content-Type": "application/json", "X-Bycho-Pin": AI_PIN }, body: "{}" });
+  }catch(e){ toast("지우지 못했습니다"); return; }
+  p.then(function(res){
+    return res.json().catch(function(){ return null; }).then(function(j){ return { s: res.status, j: j }; });
+  }).then(function(r){
+    if(r.s === 200 && r.j && r.j.ok){
+      inboxItems = [];
+      renderInbox("");
+      paintBadge();
+      toast("수신함을 비웠습니다");
+    } else {
+      toast((r.j && r.j.message) || "지우지 못했습니다");
+    }
+  }).catch(function(){ toast("서버에 연결하지 못했습니다"); });
+}
+
+function inboxStartPolling(){
+  inboxStopPolling();
+  if(typeof setInterval !== "function") return;
+  inboxTimer = setInterval(function(){
+    if(inboxIsOpen()) inboxLoad();
+  }, 10000);
+}
+function inboxStopPolling(){
+  if(inboxTimer !== null && typeof clearInterval === "function") clearInterval(inboxTimer);
+  inboxTimer = null;
+}
+function openInbox(){
+  if(!aiReady()){ renderInbox("offline"); return; }
+  inboxLoad(function(){ inboxMarkSeen(); });
+  inboxStartPolling();
+}
+function closeInbox(){ inboxStopPolling(); }
+
+function startBadgePoll(){
+  if(typeof setInterval !== "function") return;
+  setInterval(function(){ if(!inboxIsOpen()) inboxLoad(); }, 60000);
+}
+
+document.getElementById("inboxBtn").addEventListener("click", function(){ showTab("inbox"); });
+document.getElementById("inboxRefresh").addEventListener("click", function(){
+  toast(aiReady() ? "수신함을 새로고침합니다" : "AI 서버 주소를 먼저 넣어 주세요");
+  inboxLoad(function(){ if(inboxIsOpen()) inboxMarkSeen(); });
+});
+document.getElementById("inboxClear").addEventListener("click", inboxClearAll);
+
 /* ---------------- PIN lock (PWA only) ---------------- */
 (function(){
   var lock = document.getElementById("lock");
@@ -1598,8 +1942,10 @@ if(pc) pc.addEventListener("click", function(){
   });
 })();
 
-paint(); resize();
-window.__cs = { ask: ask, askLocal: askLocal, analyze: analyze, rank: rank, ITEMS: ITEMS, state: S, ai: AI, aiReady: aiReady, aiBase: aiBase, compressImage: compressImage, renderLocal: renderLocal, sendImage: sendImage, setPending: function(p){ pendingImg = p; refreshAttach(); }, pending: function(){ return pendingImg; } };
+paint(); resize(); paintBadge();
+if(aiReady()){ inboxLoad(); startBadgePoll(); }
+window.__cs = { ask: ask, askLocal: askLocal, analyze: analyze, rank: rank, ITEMS: ITEMS, state: S, ai: AI, aiReady: aiReady, aiBase: aiBase, compressImage: compressImage, renderLocal: renderLocal, sendImage: sendImage, setPending: function(p){ pendingImg = p; refreshAttach(); }, pending: function(){ return pendingImg; },
+  inbox: { load: inboxLoad, items: function(){ return inboxItems; }, card: inboxCard, render: renderInbox, delete: inboxDelete, unread: inboxUnread, markSeen: inboxMarkSeen, time: inboxTime } };
 })();
 </script>
 <script>
