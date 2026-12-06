@@ -1944,7 +1944,7 @@ function inboxCard(it){
   if(bdg) card.appendChild(bdg);
   if(it.sendStatus === "hold_human"){
     var hb = el("div", "tk-holdbox");
-    hb.appendChild(el("b", null, "확인 필요 · 자동발송 보류"));
+    hb.appendChild(el("b", null, "자동 발송을 보류한 이유"));
     hb.appendChild(el("div", null, it.humanReason || ai.humanReason || "AI가 사람 확인이 필요하다고 판단했습니다."));
     card.appendChild(hb);
   }
