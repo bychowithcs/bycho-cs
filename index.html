@@ -1282,6 +1282,13 @@ function aiCard(d, meta, refText){
   h.appendChild(t);
   card.appendChild(h);
 
+  if(d.needsHuman){
+    var hb = el("div", "tk-holdbox");
+    hb.appendChild(el("b", null, "직접 확인 필요"));
+    hb.appendChild(el("div", null, d.humanReason || "AI가 사람 확인이 필요하다고 판단했습니다."));
+    card.appendChild(hb);
+  }
+
   card.appendChild(sec("원장님께", d.verdict, "①"));
 
   var reg = el("div", "sec");
