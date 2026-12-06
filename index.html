@@ -640,6 +640,7 @@
 
     <p class="sheet-note">지점마다 조건이 다르니 실제 금액과 주차 안내를 그대로 적어 두시면 멘트가 자동으로 완성됩니다.</p>
     <div class="sheet-actions">
+      <button class="btn-secondary" id="shopUnlockBtn" style="display:none">지점 선택으로 돌아가기</button>
       <button class="btn-secondary" id="refreshAppBtn">최신 버전 새로고침</button>
       <button class="btn-secondary" id="lockBtn">잠금 (비밀번호 다시 묻기)</button>
       <button class="btn-primary" id="sheetClose">닫기</button>
@@ -684,7 +685,15 @@ function queryShopId(){
   }catch(e){}
   return "";
 }
+var LOCK_KEY = "bycho_cs_locked_shop";
 var LOCKED_SHOP = queryShopId();
+if(LOCKED_SHOP){
+  // 홈 화면에 추가해도 그 지점으로 계속 열리게 기기에 기억한다. (⚙️에서 해제 가능)
+  set(LOCK_KEY, LOCKED_SHOP);
+} else {
+  var savedLock = get(LOCK_KEY, "");
+  if(shopMeta(savedLock)) LOCKED_SHOP = savedLock;
+}
 var SHOP_ID = LOCKED_SHOP || (shopMeta(get(SHOP_KEY,"magok")) ? get(SHOP_KEY,"magok") : "magok");
 
 function loadShopState(id){
@@ -1621,6 +1630,11 @@ function sendImage(){
 function shopLabel(){ var m = shopMeta(SHOP_ID); return m ? m.name : "마곡본점"; }
 function shopShort(){ var m = shopMeta(SHOP_ID); return m ? m.short : "마곡"; }
 
+function paintUnlock(){
+  var b = document.getElementById("shopUnlockBtn");
+  if(b) b.style.display = LOCKED_SHOP ? "" : "none";
+}
+
 function paintInboxShop(){
   var sub = document.getElementById("inboxSub");
   if(sub) sub.textContent = shopLabel() + " 네이버 톡톡으로 들어온 문의입니다. 이 창을 열어 두면 10초마다 새 문의를 확인합니다.";
@@ -1633,6 +1647,7 @@ function renderShopChips(){
   var box = document.getElementById("shopChips");
   if(!box) return;
   box.innerHTML = "";
+  paintUnlock();
   if(LOCKED_SHOP){
     if(bar && bar.classList) bar.classList.add("locked");
     return;
@@ -1822,6 +1837,15 @@ function openSheet(){ sheetBack.classList.add("open"); }
 function closeSheet(){ sheetBack.classList.remove("open"); }
 document.getElementById("shopPill").addEventListener("click", openSheet);
 document.getElementById("sheetClose").addEventListener("click", closeSheet);
+document.getElementById("shopUnlockBtn").addEventListener("click", function(){
+  LOCKED_SHOP = "";
+  try{ LS.removeItem(LOCK_KEY); }catch(e){}
+  set(SHOP_KEY, SHOP_ID);
+  closeSheet();
+  renderShopChips();
+  paint();
+  toast("지점 선택이 다시 보여요");
+});
 document.getElementById("refreshAppBtn").addEventListener("click", function(){
   if("caches" in window){
     caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); })
