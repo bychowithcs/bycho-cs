@@ -106,10 +106,12 @@
     background:var(--surface-sub);border:1px solid var(--border);border-radius:12px;padding:12px;
     font-family:inherit;font-size:13.5px;line-height:1.62;color:var(--text);white-space:pre-wrap}
   .tk-ta:focus{outline:none;border-color:#111111;background:var(--surface)}
-  .tk-row{display:flex;gap:6px;justify-content:flex-end;margin-top:9px}
-  .btn-send{background:#111111;color:#fff;border-radius:10px;padding:9px 15px;font-size:12.5px;font-weight:700}
-  .btn-send:active{opacity:.85}
-  .btn-send[disabled]{opacity:.55}
+  .tk-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:9px}
+  .btn-talk{background:#111111;color:#fff;border-radius:10px;padding:9px 15px;font-size:12.5px;font-weight:700;
+    white-space:nowrap}
+  .btn-talk:active{opacity:.85}
+  .btn-talk[disabled]{opacity:.55}
+  .tk-row .btn-copy,.tk-row .btn-talk{flex:0 0 auto}
   .inbox-empty{text-align:center;padding:28px 12px;color:var(--text-muted);font-size:13px;
     line-height:1.7;white-space:pre-line}
 
@@ -1812,7 +1814,7 @@ function msgEditor(it){
   row.appendChild(cp);
 
   var already = (it.sendStatus === "auto_sent" || it.sendStatus === "manual_sent");
-  var sb = el("button", "btn-send", already ? "다시 전송" : "톡톡으로 전송");
+  var sb = el("button", "btn-talk", already ? "다시 전송" : "톡톡으로 전송");
   sb.addEventListener("click", function(){ inboxSend(it.id, ta.value, sb); });
   row.appendChild(sb);
   wrap.appendChild(row);
