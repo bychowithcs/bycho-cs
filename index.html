@@ -978,7 +978,7 @@ function answerCard(item, opts){
 
   var msgs = item.msgs || [];
   var msgText = pickMsg(item);
-  card.appendChild(secRaw("복붙 멘트", msgNode(msgText), lbl()));
+  card.appendChild(secRaw("복붙 멘트", msgNode(msgText, null, { talktalk:true }), lbl()));
 
   if(opts.more && opts.more.length){
     var more = el("div","sec");
