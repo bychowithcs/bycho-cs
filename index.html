@@ -172,10 +172,17 @@
   .q-k{font-size:10.5px;font-weight:800;color:var(--text-muted);margin-bottom:5px;letter-spacing:.03em}
   .msgbox{background:var(--surface-sub);border-radius:12px;padding:13px;
     font-size:13.5px;line-height:1.62;white-space:pre-wrap;word-break:break-word}
-  .copy-row{display:flex;justify-content:flex-end;margin-top:9px}
+  .copy-row{display:flex;justify-content:flex-end;gap:6px;margin-top:9px}
   .btn-copy{background:var(--primary);color:var(--primary-text);border-radius:10px;
     padding:9px 15px;font-size:12.5px;font-weight:700}
   .btn-copy:active{opacity:.85}
+
+  /* 비서 탭 안에 바로 뜨는 톡톡 문의 */
+  .th-in-h{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;
+    color:var(--text-sub);margin-bottom:6px}
+  .th-in-t{display:inline-block;max-width:90%;background:var(--surface);border:1px solid var(--border);
+    border-radius:16px 16px 16px 5px;padding:10px 13px;font-size:13.5px;line-height:1.6;
+    white-space:pre-wrap;word-break:break-word}
   .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:11px}
   .tag{font-size:11px;font-weight:600;color:var(--text-sub);background:var(--surface-sub);
     border-radius:6px;padding:4px 8px}
@@ -892,7 +899,7 @@ function caseNode(c){
   }
   return wrap;
 }
-function msgNode(text, label){
+function msgNode(text, label, opts){
   var wrap = el("div");
   wrap.appendChild(el("div","msgbox",text));
   var row = el("div","copy-row");
@@ -900,6 +907,12 @@ function msgNode(text, label){
   b.setAttribute("aria-label", label || "멘트 복사");
   b.addEventListener("click", function(){ copyText(text); });
   row.appendChild(b);
+  if(opts && opts.talktalk){
+    var sb = el("button","btn-talk","톡톡으로 전송");
+    sb.setAttribute("aria-label","톡톡으로 전송");
+    sb.addEventListener("click", function(){ ttSendFromCard(text, sb); });
+    row.appendChild(sb);
+  }
   wrap.appendChild(row);
   return wrap;
 }
@@ -1198,7 +1211,7 @@ function aiCard(d, meta, refText){
   card.appendChild(sec("고객은 왜 그렇게 느낄까", d.why, "③"));
   card.appendChild(sec("매장이 지켜야 하는 선", d.stance, "④"));
 
-  if(d.reply) card.appendChild(secRaw("복붙 멘트", msgNode(d.reply), "⑤"));
+  if(d.reply) card.appendChild(secRaw("복붙 멘트", msgNode(d.reply, "멘트 복사", { talktalk:true }), "⑤"));
 
   var r = rank(refText || "");
   if(r.length && r[0].sc >= 5){
@@ -1431,7 +1444,9 @@ function showTab(name){
   var comp = document.getElementById("composer");
   if(comp) comp.classList.toggle("show", name === "ask");
   tabBtns.forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-tab")===name); });
-  if(name === "inbox"){ openInbox(); } else { closeInbox(); }
+  if(name === "inbox"){ openInbox(); }
+  else if(name === "ask"){ if(aiReady()) inboxLoad(); inboxStartPolling(); }
+  else { closeInbox(); }
   window.scrollTo(0,0);
 }
 tabBtns.forEach(function(b){
@@ -1849,7 +1864,7 @@ function inboxSend(id, text, btn){
   }).then(function(r){
     if(btn) btn.disabled = false;
     if(r.s === 200 && r.j && r.j.ok){
-      toast(r.j.skipped ? "테스트 문의라 실제 발송은 건너뛰었습니다" : "톡톡으로 전송했습니다");
+      toast(r.j.skipped ? "테스트 문의라 실제 발송은 건너뛰었습니다" : "톡톡으로 전송했어요");
       inboxLoad();
     } else {
       if(btn) btn.textContent = prev;
@@ -1881,6 +1896,7 @@ function inboxLoad(done){
     var j = r.j;
     if(r.s === 200 && j && j.ok && j.items){
       inboxItems = j.items;
+      renderThreadInbox(inboxItems);
       if(j.config) inboxCfg.autoSend = j.config.autoSend !== false;
       if(j.sendToken) inboxCfg.sendToken = j.sendToken;
       paintAuto();
@@ -1924,8 +1940,9 @@ function renderInbox(mode, msg){
   inboxItems.forEach(function(it){ list.appendChild(inboxCard(it)); });
 }
 
-function inboxCard(it){
+function inboxCard(it, opts){
   it = it || {};
+  opts = opts || {};
   var st = it.status || "analyzing";
   var ai = it.ai || {};
   var card = el("article", "tk-card");
@@ -1951,7 +1968,7 @@ function inboxCard(it){
     card.appendChild(hb);
   }
 
-  if(it.text) card.appendChild(el("div", "tk-msg", it.text));
+  if(it.text && !opts.hideText) card.appendChild(el("div", "tk-msg", it.text));
   if(it.imageUrl){
     var im = document.createElement("img");
     im.className = "tk-img";
@@ -1997,6 +2014,121 @@ function inboxCard(it){
   return card;
 }
 
+/* ---------------- 비서 탭 안에 바로 뜨는 톡톡 문의 ---------------- */
+var threadInboxNodes = {};   // id → { bubble, card, sig }
+var threadInboxOrder = [];
+var threadInboxPrimed = false;
+var THREAD_INBOX_MAX = 8;    // 비서 화면에 동시에 두는 최대 건수
+var THREAD_INBOX_FIRST = 5;  // 앱을 처음 열었을 때 보여 줄 최근 건수
+
+function threadInboxBubble(it){
+  var wrap = el("div");
+  var head = el("div", "th-in-h");
+  head.appendChild(el("span", null, "💬"));
+  head.appendChild(el("span", null, "톡톡 고객 " + shortUser(it.user)));
+  head.appendChild(el("span", null, "· " + inboxTime(it.receivedAt)));
+  wrap.appendChild(head);
+  if(it.text) wrap.appendChild(el("div", "th-in-t", it.text));
+  return wrap;
+}
+
+function dropThreadInbox(id){
+  var rec = threadInboxNodes[id];
+  if(!rec) return;
+  [rec.bubble, rec.card].forEach(function(n){
+    if(n && n.parentNode) n.parentNode.removeChild(n);
+  });
+  delete threadInboxNodes[id];
+  var next = [];
+  for(var i=0;i<threadInboxOrder.length;i++){ if(threadInboxOrder[i] !== id) next.push(threadInboxOrder[i]); }
+  threadInboxOrder = next;
+}
+
+function trimThreadInbox(){
+  while(threadInboxOrder.length > THREAD_INBOX_MAX){
+    dropThreadInbox(threadInboxOrder[0]);
+  }
+}
+
+function clearThreadInbox(){
+  var ids = threadInboxOrder.slice();
+  for(var i=0;i<ids.length;i++) dropThreadInbox(ids[i]);
+  threadInboxNodes = {};
+  threadInboxOrder = [];
+}
+
+/* 수신함 목록을 비서 탭 대화에 그린다. 새 문의만 붙이고, 상태가 바뀐 카드는 다시 그린다. */
+function renderThreadInbox(items){
+  if(!thread) return;
+  var list = (items || []).slice();
+  if(!threadInboxPrimed){
+    threadInboxPrimed = true;
+    list = list.slice(0, THREAD_INBOX_FIRST);
+  }
+  var fresh = [];
+  list.forEach(function(it){
+    if(!it || !it.id) return;
+    var rec = threadInboxNodes[it.id];
+    if(!rec){ fresh.push(it); return; }
+    var sig = String(it.status || "") + "|" + String(it.sendStatus || "");
+    if(rec.sig !== sig){
+      var nc = inboxCard(it, { hideText:true });
+      if(rec.card && rec.card.parentNode) rec.card.parentNode.replaceChild(nc, rec.card);
+      rec.card = nc;
+      rec.sig = sig;
+    }
+  });
+  if(!fresh.length) return;
+  fresh.reverse();  // 수신함은 최신순 → 대화는 오래된 것부터 아래로
+  fresh.forEach(function(it){
+    var bubble = threadInboxBubble(it);
+    var card = inboxCard(it, { hideText:true });
+    thread.appendChild(bubble);
+    thread.appendChild(card);
+    threadInboxNodes[it.id] = {
+      bubble: bubble,
+      card: card,
+      sig: String(it.status || "") + "|" + String(it.sendStatus || "")
+    };
+    threadInboxOrder.push(it.id);
+  });
+  trimThreadInbox();
+  scrollToLast();
+}
+
+/* 비서 탭에서 만든 AI 답변을 가장 최근 톡톡 문의 고객에게 바로 보낸다. */
+function ttSendFromCard(text, btn){
+  var t = String(text == null ? "" : text).trim();
+  if(!t){ toast("보낼 멘트를 적어 주세요"); return; }
+  if(!aiReady()){ toast("AI 서버 주소를 먼저 넣어 주세요"); return; }
+  function go(){
+    var it = inboxItems && inboxItems[0];
+    if(!it || !it.id){ toast("지금 답장할 톡톡 문의가 없어요"); return; }
+    var ok = true;
+    try{
+      if(typeof confirm === "function"){
+        ok = confirm("톡톡 고객 " + shortUser(it.user) + " 님에게 이 멘트를 보낼까요?\n\n" + t);
+      }
+    }catch(e){}
+    if(!ok) return;
+    inboxSend(it.id, t, btn);
+  }
+  if(inboxItems && inboxItems.length){ go(); return; }
+  var p;
+  try{ p = fetch(aiBase() + "/api/talktalk/inbox", { method: "GET", headers: { "X-Bycho-Pin": AI_PIN } }); }
+  catch(e){ toast("서버 주소 형식이 올바르지 않습니다"); return; }
+  p.then(function(res){
+    return res.json().catch(function(){ return null; }).then(function(j){ return { s: res.status, j: j }; });
+  }).then(function(r){
+    if(r.s === 200 && r.j && r.j.items){
+      inboxItems = r.j.items;
+      renderThreadInbox(inboxItems);
+      paintBadge();
+    }
+    go();
+  }).catch(function(){ toast("서버에 연결하지 못했습니다"); });
+}
+
 function inboxDelete(id){
   if(!aiReady() || !id) return;
   var p;
@@ -2011,6 +2143,7 @@ function inboxDelete(id){
       var next = [];
       for(var i=0;i<inboxItems.length;i++){ if(inboxItems[i].id !== id) next.push(inboxItems[i]); }
       inboxItems = next;
+      dropThreadInbox(id);
       renderInbox("");
       paintBadge();
       toast("수신함에서 지웠습니다");
@@ -2061,6 +2194,7 @@ function inboxClearAll(){
   }).then(function(r){
     if(r.s === 200 && r.j && r.j.ok){
       inboxItems = [];
+      clearThreadInbox();
       renderInbox("");
       paintBadge();
       toast("수신함을 비웠습니다");
@@ -2147,10 +2281,12 @@ document.getElementById("inboxAutoBtn").addEventListener("click", inboxToggleAut
 })();
 
 paint(); resize(); paintBadge(); paintAuto();
-if(aiReady()){ inboxLoad(); startBadgePoll(); }
+if(aiReady()){ inboxLoad(); startBadgePoll(); inboxStartPolling(); }
 window.__cs = { ask: ask, askLocal: askLocal, analyze: analyze, rank: rank, ITEMS: ITEMS, state: S, ai: AI, aiReady: aiReady, aiBase: aiBase, compressImage: compressImage, renderLocal: renderLocal, sendImage: sendImage, setPending: function(p){ pendingImg = p; refreshAttach(); }, pending: function(){ return pendingImg; },
   inbox: { load: inboxLoad, items: function(){ return inboxItems; }, card: inboxCard, render: renderInbox, delete: inboxDelete, unread: inboxUnread, markSeen: inboxMarkSeen, time: inboxTime,
-    send: inboxSend, toggleAuto: inboxToggleAuto, cfg: function(){ return inboxCfg; }, autoLabel: paintAuto } };
+    send: inboxSend, toggleAuto: inboxToggleAuto, cfg: function(){ return inboxCfg; }, autoLabel: paintAuto,
+    renderThread: renderThreadInbox, edit: msgEditor, sendFromCard: ttSendFromCard, clearThread: clearThreadInbox,
+    threadIds: function(){ return threadInboxOrder.slice(); } } };
 })();
 </script>
 <script>
