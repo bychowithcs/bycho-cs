@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>챱츄 · 바이초 CS 비서</title>
+<title>BY CHO · CS 비서</title>
 <style>
   :root{
     --bg:#F5F6F8; --surface:#FFFFFF; --surface-sub:#F2F3F5; --border:#E8EAED;
@@ -334,7 +334,7 @@
       <div class="hero-head">
         <span class="logo-tile lg" aria-hidden="true"></span>
         <div class="hero-id">
-          <b>챱츄</b>
+          <b>BY CHO AI</b>
           <span>바이초 CS 비서 · 원장님 전용</span>
           <div class="ai-status" id="aiStatus"><i></i><em id="aiStatusTxt">로컬 모드 · 80개 뱅크</em></div>
         </div>
@@ -346,8 +346,8 @@
     <div class="attach" id="attachBox">
       <img id="attachImg" alt="첨부한 고객 캡처">
       <p id="attachMsg"></p>
-      <button class="prompt-btn" id="attachAsk">이 캡처로 챱츄에게 물어보기</button>
-      <button class="prompt-btn" id="promptCopy">챱츄에게 물어볼 문구 복사하기</button>
+      <button class="prompt-btn" id="attachAsk">이 캡처로 AI에게 물어보기</button>
+      <button class="prompt-btn" id="promptCopy">AI에게 물어볼 문구 복사하기</button>
     </div>
   </div>
 </main>
@@ -747,7 +747,7 @@ function addChappi(){
   var w = el("div","bub-jj");
   var lg = el("span","logo-tile");
   w.appendChild(lg);
-  w.appendChild(el("span",null,"챱츄"));
+  w.appendChild(el("span",null,"BY CHO AI"));
   thread.appendChild(w);
 }
 
@@ -831,7 +831,7 @@ function answerCard(item, opts){
   if(opts.paste){
     card.appendChild(sec("상황 판단", opts.summary, lbl()));
   } else {
-    card.appendChild(sec("챱츄 판단", item.verdict, lbl()));
+    card.appendChild(sec("BY CHO 판단", item.verdict, lbl()));
   }
 
   /* ② 규정 & 이유 */
@@ -1044,7 +1044,7 @@ function loadingCard(withImg){
   row.appendChild(wave);
   var t = el("div");
   t.style.minWidth = "0";
-  t.appendChild(el("div", "ai-load-t", withImg ? "챱츄가 캡처랑 상황을 읽고 있어요..." : "챱츄가 상황을 읽고 있어요..."));
+  t.appendChild(el("div", "ai-load-t", withImg ? "바이초 AI가 캡처랑 상황을 읽고 있어요..." : "바이초 AI가 상황을 읽고 있어요..."));
   t.appendChild(el("div", "ai-load-s", "바이초 규정과 실제 본점 응대를 같이 보고 있어요 · 보통 3~6초"));
   row.appendChild(t);
   card.appendChild(row);
@@ -1076,7 +1076,7 @@ function aiCard(d, meta, refText){
   h.appendChild(el("span", "ans-no ai-no", "AI"));
   var t = el("div");
   t.style.minWidth = "0";
-  t.appendChild(el("h3", null, "챱츄 AI 판단"));
+  t.appendChild(el("h3", null, "BY CHO AI 판단"));
   var bits = ["제미나이"];
   if(meta && meta.model) bits.push(String(meta.model).replace(/^gemini-/, ""));
   if(meta && meta.ms) bits.push((meta.ms / 1000).toFixed(1) + "초");
@@ -1122,7 +1122,7 @@ function renderLocal(text, isPasteMode, notice){
       card0.appendChild(h0);
       if(notice) card0.appendChild(warnNote(notice));
       var b0 = el("div", "sec");
-      b0.appendChild(el("div", "sec-lbl", "① 챱츄가 먼저 볼 것"));
+      b0.appendChild(el("div", "sec-lbl", "① 핵심 판단"));
       b0.appendChild(el("p", null, "경과일 · 무상 A/S인지 리터치인지 · 매장 과실인지 이 세 가지만 먼저 확인해 주세요. 아래 비슷한 항목에서 고르셔도 됩니다."));
       card0.appendChild(b0);
       if(a.days !== null) card0.appendChild(sec("경과일", "시술 후 약 " + a.days + "일", "②"));
@@ -1261,7 +1261,7 @@ function itemRow(item){
   h.appendChild(el("span","row-ar","▾"));
   wrap.appendChild(h);
   var body = el("div","row-b");
-  body.appendChild(sec("챱츄 판단", item.verdict));
+  body.appendChild(sec("BY CHO 판단", item.verdict));
   var reg = el("div","sec");
   reg.appendChild(el("div","sec-lbl","규정 & 이유"));
   if(item.rule) reg.appendChild(el("div","rule-line", item.rule));
@@ -1376,9 +1376,9 @@ function refreshAttach(){
   var ready = aiReady();
   attachAsk.style.display = ready ? "" : "none";
   if(promptBtn) promptBtn.style.display = ready ? "none" : "";
-  attachAsk.textContent = "이 캡처로 챱츄에게 물어보기";
+  attachAsk.textContent = "이 캡처로 AI에게 물어보기";
   attachMsg.textContent = ready
-    ? "캡처를 읽을 준비가 됐어요. 아래 버튼을 누르면 챱츄가 캡처 속 대화까지 읽고 판단과 복붙 멘트를 만들어 드려요."
+    ? "캡처를 읽을 준비가 됐어요. 아래 버튼을 누르면 바이초 AI가 캡처 속 대화까지 읽고 판단과 복붙 멘트를 만들어 드려요."
     : "AI 서버 연결 전이라 캡처 글자를 자동으로 읽지는 못해요. 캡처 속 상황을 글로 붙여넣으면 80개 뱅크에서 바로 찾아드려요.";
 }
 function clearAttach(){
@@ -1550,7 +1550,7 @@ sheetBack.addEventListener("click", function(e){ if(e.target === sheetBack) clos
 
 var pc = document.getElementById("promptCopy");
 if(pc) pc.addEventListener("click", function(){
-  copyText("챱츄야, 방금 바이초 CS 비서에 올린 고객 캡처 봐주고 이 상황에 맞는 답장 멘트 만들어줘");
+  copyText("바이초 CS 비서에 올린 고객 캡처 기준, 이 상황에 맞는 답장 멘트 만들어줘");
 });
 
 /* ---------------- PIN lock (PWA only) ---------------- */
