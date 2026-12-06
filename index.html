@@ -938,7 +938,7 @@ function analyze(text){
 /* ---------------- AI (Gemini · Cloudflare Worker 중계) ---------------- */
 var AI_PIN = "1127";
 var AI = {
-  url: get("bycho_cs_ai_url", ""),
+  url: get("bycho_cs_ai_url", "https://bycho-cs-api.have-our-pieces.workers.dev"),
   on: get("bycho_cs_ai_on", "1") === "1"
 };
 function aiBase(){
