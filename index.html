@@ -41,6 +41,17 @@
   .shop-pill:active{background:#E8EAED}
   .top-right{display:flex;align-items:center;gap:6px;min-width:0}
 
+  /* ---------- 지점 선택 칩 (멀티 지점) ---------- */
+  .shop-bar{background:rgba(255,255,255,.96);border-bottom:1px solid var(--border);padding:8px 12px}
+  .shop-bar.locked{display:none}
+  .shop-chips{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none}
+  .shop-chips::-webkit-scrollbar{display:none}
+  .shop-chip{flex:0 0 auto;border:1px solid var(--border);background:var(--surface);color:var(--text-sub);
+    border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;white-space:nowrap;letter-spacing:-.01em}
+  .shop-chip.on{background:#111;border-color:#111;color:#fff}
+  .shop-chip:active{opacity:.85}
+
   /* ---------- 톡톡 수신함 ---------- */
   .inbox-btn{position:relative;display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);
     background:var(--surface);border-radius:999px;padding:6px 10px;font-size:11.5px;font-weight:700;
@@ -418,6 +429,10 @@
   </div>
 </header>
 
+<div class="shop-bar" id="shopBar">
+  <div class="shop-chips" id="shopChips" role="tablist" aria-label="지점 선택"></div>
+</div>
+
 <main class="page active" id="page-ask">
   <div class="inner">
     <section class="card hero">
@@ -570,8 +585,8 @@
 <div class="sheet-backdrop" id="sheetBack">
   <div class="sheet" id="sheet">
     <div class="sheet-grip"></div>
-    <p class="sheet-t">내 매장 기준</p>
-    <p class="sheet-s">여기에 입력한 값이 모든 판단과 복붙 멘트의 [ ] 자리에 자동으로 들어갑니다. 이 기기에만 저장돼요.</p>
+    <p class="sheet-t">내 매장 기준 · <span id="sheetShopName">마곡본점</span></p>
+    <p class="sheet-s">여기에 입력한 값이 모든 판단과 복붙 멘트의 [ ] 자리에 자동으로 들어갑니다. AI 서버에 연결되어 있으면 이 지점 설정으로 함께 저장돼요.</p>
 
     <label class="form-label">매장 형태</label>
     <div class="seg" id="segShop">
@@ -646,14 +661,69 @@ var LS = window.localStorage;
 function get(k, d){ try{ var v = LS.getItem(k); return v===null? d : v; }catch(e){ return d; } }
 function set(k, v){ try{ LS.setItem(k, v); }catch(e){} }
 
-var S = {
-  shop: get("bycho_cs_shop_type","team"),
-  magic: get("bycho_cs_magic","no"),
-  dye: get("bycho_cs_dye","no"),
-  cut: get("bycho_cs_cut","no"),
-  parking: get("bycho_cs_parking",""),
-  retouch: get("bycho_cs_retouch_price","")
-};
+/* ---------------- 지점(멀티 지점) ---------------- */
+var SHOPS = [
+  {id:"magok",   name:"마곡본점", short:"마곡", shopType:"team", magic:"yes", dye:"color", cut:"yes", parking:"건물 내 지하주차장 무료 주차 지원"},
+  {id:"cheonan", name:"천안점",   short:"천안", shopType:"solo", magic:"no",  dye:"black", cut:"no",  parking:"매장 앞 주차 가능"},
+  {id:"incheon", name:"인천점",   short:"인천", shopType:"team", magic:"no",  dye:"black", cut:"no",  parking:"주차 지원 불가 — 근처 북인천우체국 주차장 이용 추천, 10시가 넘으면 주차장이 닫히므로 공영주차장 이용"},
+  {id:"suwon",   name:"수원점",   short:"수원", shopType:"solo", magic:"no",  dye:"black", cut:"no",  parking:"주차 가능"},
+  {id:"yongin",  name:"용인점",   short:"용인", shopType:"solo", magic:"yes", dye:"black", cut:"no",  parking:"주차 가능"}
+];
+var SHOP_KEY = "bycho_cs_shop_id";
+function shopMeta(id){
+  for(var i=0;i<SHOPS.length;i++){ if(SHOPS[i].id === id) return SHOPS[i]; }
+  return null;
+}
+/* ?shop=cheonan 처럼 지점이 정해진 링크로 열면 그 지점에 고정하고 칩을 숨긴다. */
+function queryShopId(){
+  try{
+    var q = (typeof location !== "undefined" && location.search) ? String(location.search) : "";
+    var m = /[?&]shop=([a-z]+)/i.exec(q);
+    var id = m ? String(m[1]).toLowerCase() : "";
+    if(shopMeta(id)) return id;
+  }catch(e){}
+  return "";
+}
+var LOCKED_SHOP = queryShopId();
+var SHOP_ID = LOCKED_SHOP || (shopMeta(get(SHOP_KEY,"magok")) ? get(SHOP_KEY,"magok") : "magok");
+
+function loadShopState(id){
+  var m = shopMeta(id) || SHOPS[0];
+  var st = { shop:m.shopType, magic:m.magic, dye:m.dye, cut:m.cut, parking:m.parking, retouch:"" };
+  var raw = get("bycho_cs_shopcfg:" + id, "");
+  if(raw){
+    try{
+      var o = JSON.parse(raw) || {};
+      if(o.shop) st.shop = o.shop;
+      if(o.magic) st.magic = o.magic;
+      if(o.dye) st.dye = o.dye;
+      if(o.cut) st.cut = o.cut;
+      if(typeof o.parking === "string") st.parking = o.parking;
+      if(typeof o.retouch === "string") st.retouch = o.retouch;
+    }catch(e){}
+  } else if(id === "magok"){
+    // 이전 버전에서 마곡 기준으로 저장해 둔 값을 그대로 이어 받는다.
+    st.shop = get("bycho_cs_shop_type", st.shop);
+    st.magic = get("bycho_cs_magic", st.magic);
+    st.dye = get("bycho_cs_dye", st.dye);
+    st.cut = get("bycho_cs_cut", st.cut);
+    st.parking = get("bycho_cs_parking", st.parking);
+    st.retouch = get("bycho_cs_retouch_price", "");
+  }
+  return st;
+}
+
+var S = loadShopState(SHOP_ID);
+
+function saveLocalShop(){
+  try{ set("bycho_cs_shopcfg:" + SHOP_ID, JSON.stringify(S)); }catch(e){}
+  set("bycho_cs_shop_type", S.shop);
+  set("bycho_cs_magic", S.magic);
+  set("bycho_cs_dye", S.dye);
+  set("bycho_cs_cut", S.cut);
+  set("bycho_cs_parking", S.parking);
+  set("bycho_cs_retouch_price", S.retouch);
+}
 
 function retMin(){ var p=S.retouch.split("|"); return (p[0]||"").trim(); }
 function retMax(){ var p=S.retouch.split("|"); return (p[1]||"").trim(); }
@@ -1309,7 +1379,7 @@ function aiAnswer(text, img){
   thread.appendChild(card);
   scrollToLast(card);
 
-  var payload = { message: text, shopSettings: shopPayload() };
+  var payload = { message: text, shop: SHOP_ID, shopSettings: shopPayload() };
   if(img){ payload.imageBase64 = img.b64; payload.imageMime = img.mime; }
 
   var settled = false;
@@ -1548,8 +1618,99 @@ function sendImage(){
 }
 
 /* ---------------- settings ---------------- */
+function shopLabel(){ var m = shopMeta(SHOP_ID); return m ? m.name : "마곡본점"; }
+function shopShort(){ var m = shopMeta(SHOP_ID); return m ? m.short : "마곡"; }
+
+function paintInboxShop(){
+  var sub = document.getElementById("inboxSub");
+  if(sub) sub.textContent = shopLabel() + " 네이버 톡톡으로 들어온 문의입니다. 이 창을 열어 두면 10초마다 새 문의를 확인합니다.";
+  var sn = document.getElementById("sheetShopName");
+  if(sn) sn.textContent = shopLabel();
+}
+
+function renderShopChips(){
+  var bar = document.getElementById("shopBar");
+  var box = document.getElementById("shopChips");
+  if(!box) return;
+  box.innerHTML = "";
+  if(LOCKED_SHOP){
+    if(bar && bar.classList) bar.classList.add("locked");
+    return;
+  }
+  if(bar && bar.classList) bar.classList.remove("locked");
+  SHOPS.forEach(function(m){
+    var b = document.createElement("button");
+    b.className = "shop-chip" + (m.id === SHOP_ID ? " on" : "");
+    b.textContent = m.short;
+    b.setAttribute("data-shop", m.id);
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", m.id === SHOP_ID ? "true" : "false");
+    b.addEventListener("click", function(){ switchShop(m.id); });
+    box.appendChild(b);
+  });
+}
+
+function applyShopConfig(cfg){
+  if(!cfg) return;
+  if(cfg.magic) S.magic = cfg.magic;
+  if(cfg.dye) S.dye = cfg.dye;
+  if(cfg.cut) S.cut = cfg.cut;
+  if(typeof cfg.parking === "string") S.parking = cfg.parking;
+  if(cfg.retouchMin !== undefined || cfg.retouchMax !== undefined){
+    S.retouch = String(cfg.retouchMin || "") + "|" + String(cfg.retouchMax || "");
+  }
+  saveLocalShop();
+  paint();
+}
+
+/* 지점 설정은 서버(KV config:{shop})가 기준 — 열 때·바꿀 때 불러온다. */
+function serverLoadShop(id){
+  if(!aiReady()) return;
+  var p;
+  try{ p = fetch(aiBase() + "/api/talktalk/config?shop=" + encodeURIComponent(id),
+    { method: "GET", headers: { "X-Bycho-Pin": AI_PIN } }); }
+  catch(e){ return; }
+  p.then(function(res){
+    return res.json().catch(function(){ return null; }).then(function(j){ return { s: res.status, j: j }; });
+  }).then(function(r){
+    if(id !== SHOP_ID) return;
+    if(r.s === 200 && r.j && r.j.ok && r.j.config) applyShopConfig(r.j.config);
+  }).catch(function(){});
+}
+
+function switchShop(id){
+  if(!shopMeta(id) || id === SHOP_ID) return;
+  SHOP_ID = id;
+  set(SHOP_KEY, id);
+  S = loadShopState(id);
+  paint();
+  renderShopChips();
+  toast(shopLabel() + " 기준으로 바꿨어요");
+  serverLoadShop(id);
+  if(aiReady()) inboxLoad();
+}
+
+var pushShopTimer = null;
+function pushShopConfig(){
+  if(!aiReady()) return;
+  var payload = { shop: SHOP_ID, magic: S.magic, dye: S.dye, cut: S.cut, parking: S.parking,
+    retouchMin: retMin(), retouchMax: retMax() };
+  try{
+    fetch(aiBase() + "/api/talktalk/config?shop=" + encodeURIComponent(SHOP_ID),
+      { method: "POST", headers: { "Content-Type": "application/json", "X-Bycho-Pin": AI_PIN },
+        body: JSON.stringify(payload) })
+      .then(function(res){ return res.json().catch(function(){ return null; }); })
+      .then(function(){})
+      .catch(function(){});
+  }catch(e){}
+}
+function pushShopConfigSoon(){
+  if(pushShopTimer && typeof clearTimeout === "function") clearTimeout(pushShopTimer);
+  pushShopTimer = setTimeout(pushShopConfig, 600);
+}
+
 function pillText(){
-  var a = (S.shop === "solo") ? "1인샵" : "디자이너";
+  var a = shopShort();
   var arr = [];
   if(S.magic === "yes") arr.push("매직");
   if(S.dye === "color") arr.push("컬러염색");
@@ -1576,6 +1737,7 @@ function paint(){
   document.getElementById("retMax").value = retMax();
   var p = document.getElementById("shopPillTxt");
   if(p) p.textContent = pillText();
+  paintInboxShop();
   var aiIn = document.getElementById("aiUrlIn");
   if(aiIn && document.activeElement !== aiIn) aiIn.value = AI.url;
   document.querySelectorAll("#segAi button").forEach(function(b){
@@ -1598,15 +1760,15 @@ document.querySelectorAll(".seg button").forEach(function(b){
     else if(k === "bycho_cs_magic") S.magic = v;
     else if(k === "bycho_cs_dye") S.dye = v;
     else if(k === "bycho_cs_cut") S.cut = v;
-    set(k, v); paint();
+    set(k, v); saveLocalShop(); paint(); pushShopConfig();
   });
 });
 document.getElementById("parkIn").addEventListener("input", function(e){
-  S.parking = e.target.value; set("bycho_cs_parking", S.parking); paint();
+  S.parking = e.target.value; saveLocalShop(); paint(); pushShopConfigSoon();
 });
 function saveRet(){
   S.retouch = document.getElementById("retMin").value.trim() + "|" + document.getElementById("retMax").value.trim();
-  set("bycho_cs_retouch_price", S.retouch);
+  saveLocalShop(); pushShopConfigSoon();
 }
 document.getElementById("retMin").addEventListener("input", saveRet);
 document.getElementById("retMax").addEventListener("input", saveRet);
@@ -1803,9 +1965,9 @@ function inboxToggleAuto(){
   if(b) b.disabled = true;
   var p;
   try{
-    p = fetch(aiBase() + "/api/talktalk/config",
+    p = fetch(aiBase() + "/api/talktalk/config?shop=" + encodeURIComponent(SHOP_ID),
       { method: "POST", headers: { "Content-Type": "application/json", "X-Bycho-Pin": AI_PIN },
-        body: JSON.stringify({ autoSend: want }) });
+        body: JSON.stringify({ shop: SHOP_ID, autoSend: want }) });
   }catch(e){
     if(b) b.disabled = false;
     toast("자동 발송 설정을 바꾸지 못했습니다");
@@ -1817,7 +1979,7 @@ function inboxToggleAuto(){
     if(b) b.disabled = false;
     if(r.s === 200 && r.j && r.j.ok){
       inboxCfg.autoSend = !!(r.j.config && r.j.config.autoSend);
-      if(r.j.sendToken) inboxCfg.sendToken = r.j.sendToken;
+      inboxCfg.sendToken = r.j.hasSendToken ? "set" : "missing";
       paintAuto();
       toast(inboxCfg.autoSend
         ? "자동 발송을 켰습니다. 일반 문의에는 바로 답장합니다"
@@ -1914,7 +2076,7 @@ function inboxLoad(done){
   inboxBusy = true;
   var p;
   try{
-    p = fetch(aiBase() + "/api/talktalk/inbox", { method: "GET", headers: { "X-Bycho-Pin": AI_PIN } });
+    p = fetch(aiBase() + "/api/talktalk/inbox?shop=" + encodeURIComponent(SHOP_ID), { method: "GET", headers: { "X-Bycho-Pin": AI_PIN } });
   }catch(e){
     inboxBusy = false;
     renderInbox("error", "서버 주소 형식이 올바르지 않습니다.");
@@ -1929,8 +2091,8 @@ function inboxLoad(done){
     if(r.s === 200 && j && j.ok && j.items){
       inboxItems = j.items;
       renderThreadInbox(inboxItems);
-      if(j.config) inboxCfg.autoSend = j.config.autoSend !== false;
-      if(j.sendToken) inboxCfg.sendToken = j.sendToken;
+      inboxCfg.autoSend = !!(j.config && j.config.autoSend);
+      inboxCfg.sendToken = j.hasSendToken ? "set" : "missing";
       paintAuto();
       renderInbox("");
       if(inboxIsOpen()) inboxMarkSeen(); else paintBadge();
@@ -2160,7 +2322,7 @@ function ttSendFromCard(text, btn){
   }
   if(inboxItems && inboxItems.length){ go(); return; }
   var p;
-  try{ p = fetch(aiBase() + "/api/talktalk/inbox", { method: "GET", headers: { "X-Bycho-Pin": AI_PIN } }); }
+  try{ p = fetch(aiBase() + "/api/talktalk/inbox?shop=" + encodeURIComponent(SHOP_ID), { method: "GET", headers: { "X-Bycho-Pin": AI_PIN } }); }
   catch(e){ toast("서버 주소 형식이 올바르지 않습니다"); return; }
   p.then(function(res){
     return res.json().catch(function(){ return null; }).then(function(j){ return { s: res.status, j: j }; });
@@ -2232,7 +2394,7 @@ function inboxClearAll(){
   if(!ok) return;
   var p;
   try{
-    p = fetch(aiBase() + "/api/talktalk/inbox/clear",
+    p = fetch(aiBase() + "/api/talktalk/inbox/clear?shop=" + encodeURIComponent(SHOP_ID),
       { method: "POST", headers: { "Content-Type": "application/json", "X-Bycho-Pin": AI_PIN }, body: "{}" });
   }catch(e){ toast("지우지 못했습니다"); return; }
   p.then(function(res){
@@ -2327,9 +2489,12 @@ if(typeof setInterval === "function") setInterval(tickWaitingBadges, 1000);
   });
 })();
 
+renderShopChips();
 paint(); resize(); paintBadge(); paintAuto();
+serverLoadShop(SHOP_ID);
 if(aiReady()){ inboxLoad(); startBadgePoll(); inboxStartPolling(); }
-window.__cs = { ask: ask, askLocal: askLocal, analyze: analyze, rank: rank, ITEMS: ITEMS, state: S, ai: AI, aiReady: aiReady, aiBase: aiBase, compressImage: compressImage, renderLocal: renderLocal, sendImage: sendImage, setPending: function(p){ pendingImg = p; refreshAttach(); }, pending: function(){ return pendingImg; },
+window.__cs = { ask: ask, askLocal: askLocal, analyze: analyze, rank: rank, ITEMS: ITEMS, state: function(){ return S; }, ai: AI, aiReady: aiReady, aiBase: aiBase, compressImage: compressImage, renderLocal: renderLocal, sendImage: sendImage, setPending: function(p){ pendingImg = p; refreshAttach(); }, pending: function(){ return pendingImg; },
+  shop: { id: function(){ return SHOP_ID; }, locked: function(){ return LOCKED_SHOP; }, list: SHOPS, switchTo: switchShop, name: shopLabel, chips: renderShopChips },
   inbox: { load: inboxLoad, items: function(){ return inboxItems; }, card: inboxCard, render: renderInbox, delete: inboxDelete, unread: inboxUnread, markSeen: inboxMarkSeen, time: inboxTime,
     send: inboxSend, toggleAuto: inboxToggleAuto, cfg: function(){ return inboxCfg; }, autoLabel: paintAuto,
     renderThread: renderThreadInbox, edit: msgEditor, sendFromCard: ttSendFromCard, clearThread: clearThreadInbox,
