@@ -72,6 +72,44 @@
     padding:8px 12px;font-size:12px;font-weight:700;color:var(--text)}
   .tk-btn.danger{color:var(--accent-red)}
   .tk-btn:active{opacity:.85}
+
+  /* 자동 발송 토글 */
+  .tk-auto{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid rgba(0,0,0,.05);
+    border-radius:14px;padding:11px 13px;margin:0 0 12px;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+  .tk-auto-txt{min-width:0;flex:1}
+  .tk-auto-txt b{display:block;font-size:13px;font-weight:800;letter-spacing:-.01em}
+  .tk-auto-txt span{display:block;font-size:11.5px;color:var(--text-sub);margin-top:2px;line-height:1.45;word-break:keep-all}
+  .tk-switch{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);
+    background:var(--surface-sub);color:var(--text-sub);border-radius:999px;padding:8px 12px;
+    font-size:12px;font-weight:800;white-space:nowrap}
+  .tk-switch .dot{width:8px;height:8px;border-radius:50%;background:#9CA3AF;display:inline-block}
+  .tk-switch.on{background:#111111;border-color:#111111;color:#fff}
+  .tk-switch.on .dot{background:#34D399}
+  .tk-switch:active{opacity:.88}
+
+  /* 발송 상태 배지 */
+  .tk-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+  .tk-badge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;
+    border-radius:8px;padding:4px 8px;border:1px solid transparent;white-space:nowrap}
+  .tk-badge.auto_sent{background:#111111;border-color:#111111;color:#fff}
+  .tk-badge.manual_sent{background:#111111;border-color:#111111;color:#fff}
+  .tk-badge.hold_human{background:var(--accent-red-bg);border-color:var(--accent-red);color:var(--accent-red)}
+  .tk-badge.draft_only{background:var(--surface-sub);border-color:var(--border);color:var(--text-sub)}
+  .tk-badge.send_failed{background:#FFF7E6;border-color:#F59E0B;color:#92400E}
+  .tk-holdbox{margin-top:9px;background:var(--accent-red-bg);border:1px solid var(--accent-red);
+    border-radius:11px;padding:10px 11px;font-size:12px;line-height:1.55;color:#7F1D1D;word-break:keep-all}
+  .tk-holdbox b{display:block;font-size:11.5px;font-weight:800;margin-bottom:3px}
+  .tk-note{margin-top:7px;font-size:11px;color:var(--text-muted);line-height:1.5;word-break:keep-all}
+
+  /* 멘트 편집 · 전송 */
+  .tk-ta{display:block;width:100%;box-sizing:border-box;min-height:120px;resize:vertical;
+    background:var(--surface-sub);border:1px solid var(--border);border-radius:12px;padding:12px;
+    font-family:inherit;font-size:13.5px;line-height:1.62;color:var(--text);white-space:pre-wrap}
+  .tk-ta:focus{outline:none;border-color:#111111;background:var(--surface)}
+  .tk-row{display:flex;gap:6px;justify-content:flex-end;margin-top:9px}
+  .btn-send{background:#111111;color:#fff;border-radius:10px;padding:9px 15px;font-size:12.5px;font-weight:700}
+  .btn-send:active{opacity:.85}
+  .btn-send[disabled]{opacity:.55}
   .inbox-empty{text-align:center;padding:28px 12px;color:var(--text-muted);font-size:13px;
     line-height:1.7;white-space:pre-line}
 
@@ -416,6 +454,15 @@
       <button class="tk-btn" id="inboxRefresh">새로고침</button>
     </div>
     <p class="inbox-sub" id="inboxSub">마곡본점 네이버 톡톡으로 들어온 문의입니다. 이 창을 열어 두면 10초마다 새 문의를 확인합니다.</p>
+    <div class="tk-auto" id="inboxAutoRow">
+      <div class="tk-auto-txt">
+        <b>자동 발송</b>
+        <span id="inboxAutoSub">켜 두면 일반 문의에는 BY CHO AI가 바로 답장합니다. 클레임·민감 건은 자동으로 보류합니다.</span>
+      </div>
+      <button class="tk-switch" id="inboxAutoBtn" role="switch" aria-checked="false" aria-label="자동 발송 켜고 끄기">
+        <span class="dot"></span><span id="inboxAutoLabel">불러오는 중</span>
+      </button>
+    </div>
     <div id="inboxList"></div>
     <div id="inboxFoot" style="margin-top:14px;display:none">
       <button class="btn-secondary" id="inboxClear">확인한 문의 모두 지우기</button>
@@ -1614,6 +1661,14 @@ var INBOX_SEEN_KEY = "bycho_cs_inbox_seen";
 var inboxItems = [];
 var inboxTimer = null;
 var inboxBusy = false;
+var inboxCfg = { autoSend: null, sendToken: "" };
+var SEND_LABEL = {
+  auto_sent: "자동 발송 완료",
+  manual_sent: "수동 전송 완료",
+  hold_human: "확인 필요 · 자동발송 보류",
+  draft_only: "초안 대기",
+  send_failed: "전송 실패"
+};
 
 function inboxIsOpen(){
   var p = document.getElementById("page-inbox");
@@ -1669,6 +1724,141 @@ function shortUser(u){
   return s.slice(0, 6) + "…";
 }
 
+/* ---------------- 자동 발송 ON/OFF ---------------- */
+function paintAuto(){
+  var b = document.getElementById("inboxAutoBtn");
+  var l = document.getElementById("inboxAutoLabel");
+  var s = document.getElementById("inboxAutoSub");
+  if(!b) return;
+  if(inboxCfg.autoSend === null){
+    b.classList.remove("on");
+    b.setAttribute("aria-checked", "false");
+    if(l) l.textContent = "불러오는 중";
+    return;
+  }
+  var on = !!inboxCfg.autoSend;
+  if(on) b.classList.add("on"); else b.classList.remove("on");
+  b.setAttribute("aria-checked", on ? "true" : "false");
+  if(l) l.textContent = on ? "자동 발송: ON" : "자동 발송: OFF";
+  if(s){
+    if(inboxCfg.sendToken === "missing"){
+      s.textContent = "톡톡 보내기 토큰이 아직 없어 모든 문의가 초안으로만 쌓입니다.";
+    } else {
+      s.textContent = on
+        ? "켜 두면 일반 문의에는 BY CHO AI가 바로 답장합니다. 클레임·민감 건은 자동으로 보류합니다."
+        : "꺼 두면 모든 문의가 초안으로 쌓이고, 확인하신 뒤 직접 전송하시면 됩니다.";
+    }
+  }
+}
+
+function inboxToggleAuto(){
+  if(!aiReady()){ toast("AI 서버 주소를 먼저 넣어 주세요"); return; }
+  if(inboxCfg.autoSend === null){ toast("자동 발송 설정을 불러오지 못했습니다. 새로고침해 주세요"); return; }
+  var want = !inboxCfg.autoSend;
+  var b = document.getElementById("inboxAutoBtn");
+  if(b) b.disabled = true;
+  var p;
+  try{
+    p = fetch(aiBase() + "/api/talktalk/config",
+      { method: "POST", headers: { "Content-Type": "application/json", "X-Bycho-Pin": AI_PIN },
+        body: JSON.stringify({ autoSend: want }) });
+  }catch(e){
+    if(b) b.disabled = false;
+    toast("자동 발송 설정을 바꾸지 못했습니다");
+    return;
+  }
+  p.then(function(res){
+    return res.json().catch(function(){ return null; }).then(function(j){ return { s: res.status, j: j }; });
+  }).then(function(r){
+    if(b) b.disabled = false;
+    if(r.s === 200 && r.j && r.j.ok){
+      inboxCfg.autoSend = !!(r.j.config && r.j.config.autoSend);
+      if(r.j.sendToken) inboxCfg.sendToken = r.j.sendToken;
+      paintAuto();
+      toast(inboxCfg.autoSend
+        ? "자동 발송을 켰습니다. 일반 문의에는 바로 답장합니다"
+        : "자동 발송을 껐습니다. 모든 문의가 초안으로 쌓입니다");
+    } else if(r.s === 401){
+      toast("비밀번호가 맞지 않습니다");
+    } else {
+      toast((r.j && r.j.message) || "자동 발송 설정을 바꾸지 못했습니다");
+    }
+  }).catch(function(){
+    if(b) b.disabled = false;
+    toast("서버에 연결하지 못했습니다");
+  });
+}
+
+function sendBadges(it){
+  var box = el("div", "tk-badges");
+  var ss = String(it.sendStatus || "");
+  if(SEND_LABEL[ss]) box.appendChild(el("span", "tk-badge " + ss, SEND_LABEL[ss]));
+  else if((it.status || "") === "analyzing") box.appendChild(el("span", "tk-badge draft_only", "분석 중 · 자동발송 대기"));
+  return box.children.length ? box : null;
+}
+
+function msgEditor(it){
+  var ai = it.ai || {};
+  var wrap = el("div");
+  var ta = document.createElement("textarea");
+  ta.className = "tk-ta";
+  ta.value = String(it.sentText || ai.reply || "");
+  ta.setAttribute("aria-label", "톡톡으로 보낼 멘트");
+  wrap.appendChild(ta);
+
+  var row = el("div", "tk-row");
+  var cp = el("button", "btn-copy", "멘트 복사");
+  cp.addEventListener("click", function(){ copyText(String(ta.value || "")); });
+  row.appendChild(cp);
+
+  var already = (it.sendStatus === "auto_sent" || it.sendStatus === "manual_sent");
+  var sb = el("button", "btn-send", already ? "다시 전송" : "톡톡으로 전송");
+  sb.addEventListener("click", function(){ inboxSend(it.id, ta.value, sb); });
+  row.appendChild(sb);
+  wrap.appendChild(row);
+
+  if(it.sentAt){
+    var who = it.sendStatus === "manual_sent" ? "수동 전송" : "자동 발송";
+    wrap.appendChild(el("div", "tk-note", who + " " + inboxTime(it.sentAt)));
+  }
+  if(it.sendNote) wrap.appendChild(el("div", "tk-note", it.sendNote));
+  if(it.sendError) wrap.appendChild(el("div", "tk-note", "발송 실패: " + it.sendError));
+  return wrap;
+}
+
+function inboxSend(id, text, btn){
+  if(!aiReady() || !id) return;
+  var t = String(text == null ? "" : text).trim();
+  if(!t){ toast("보낼 멘트를 적어 주세요"); return; }
+  var prev = btn ? btn.textContent : "";
+  if(btn){ btn.disabled = true; btn.textContent = "전송 중..."; }
+  var p;
+  try{
+    p = fetch(aiBase() + "/api/talktalk/inbox/" + encodeURIComponent(id) + "/send",
+      { method: "POST", headers: { "Content-Type": "application/json", "X-Bycho-Pin": AI_PIN },
+        body: JSON.stringify({ text: t }) });
+  }catch(e){
+    if(btn){ btn.disabled = false; btn.textContent = prev; }
+    toast("톡톡으로 전송하지 못했습니다");
+    return;
+  }
+  p.then(function(res){
+    return res.json().catch(function(){ return null; }).then(function(j){ return { s: res.status, j: j }; });
+  }).then(function(r){
+    if(btn) btn.disabled = false;
+    if(r.s === 200 && r.j && r.j.ok){
+      toast(r.j.skipped ? "테스트 문의라 실제 발송은 건너뛰었습니다" : "톡톡으로 전송했습니다");
+      inboxLoad();
+    } else {
+      if(btn) btn.textContent = prev;
+      toast((r.j && r.j.message) || "톡톡으로 전송하지 못했습니다");
+    }
+  }).catch(function(){
+    if(btn){ btn.disabled = false; btn.textContent = prev; }
+    toast("서버에 연결하지 못했습니다");
+  });
+}
+
 function inboxLoad(done){
   if(!aiReady()){ inboxItems = []; renderInbox("offline"); if(done) done(); return; }
   if(inboxBusy) return;
@@ -1689,6 +1879,9 @@ function inboxLoad(done){
     var j = r.j;
     if(r.s === 200 && j && j.ok && j.items){
       inboxItems = j.items;
+      if(j.config) inboxCfg.autoSend = j.config.autoSend !== false;
+      if(j.sendToken) inboxCfg.sendToken = j.sendToken;
+      paintAuto();
       renderInbox("");
       if(inboxIsOpen()) inboxMarkSeen(); else paintBadge();
     } else if(r.s === 401){
@@ -1709,8 +1902,7 @@ function inboxLoad(done){
 function renderInbox(mode, msg){
   var list = document.getElementById("inboxList");
   if(!list) return;
-  list.innerHTML = "";
-  var foot = document.getElementById("inboxFoot");
+  list.innerHTML = "";  var foot = document.getElementById("inboxFoot");
   if(foot) foot.style.display = inboxItems.length ? "" : "none";
 
   if(mode === "offline"){
@@ -1748,6 +1940,15 @@ function inboxCard(it){
     st === "ready" ? "AI 분석 완료" : st === "failed" ? "분석 실패" : "분석 중"));
   card.appendChild(h);
 
+  var bdg = sendBadges(it);
+  if(bdg) card.appendChild(bdg);
+  if(it.sendStatus === "hold_human"){
+    var hb = el("div", "tk-holdbox");
+    hb.appendChild(el("b", null, "확인 필요 · 자동발송 보류"));
+    hb.appendChild(el("div", null, it.humanReason || ai.humanReason || "AI가 사람 확인이 필요하다고 판단했습니다."));
+    card.appendChild(hb);
+  }
+
   if(it.text) card.appendChild(el("div", "tk-msg", it.text));
   if(it.imageUrl){
     var im = document.createElement("img");
@@ -1771,7 +1972,7 @@ function inboxCard(it){
     if(s3) card.appendChild(s3);
     var s4 = sec("매장이 지켜야 하는 선", ai.stance, "④");
     if(s4) card.appendChild(s4);
-    card.appendChild(secRaw("복붙 멘트", msgNode(ai.reply, "멘트 복사"), "⑤"));
+    card.appendChild(secRaw("보낼 멘트 (수정해서 전송할 수 있습니다)", msgEditor(it), "⑤"));
   } else if(st === "failed"){
     card.appendChild(warnNote(ai.message || "AI 분석이 끝나지 않았습니다. 다시 분석을 눌러 주세요."));
   } else {
@@ -1896,6 +2097,7 @@ document.getElementById("inboxRefresh").addEventListener("click", function(){
   inboxLoad(function(){ if(inboxIsOpen()) inboxMarkSeen(); });
 });
 document.getElementById("inboxClear").addEventListener("click", inboxClearAll);
+document.getElementById("inboxAutoBtn").addEventListener("click", inboxToggleAuto);
 
 /* ---------------- PIN lock (PWA only) ---------------- */
 (function(){
@@ -1942,10 +2144,11 @@ document.getElementById("inboxClear").addEventListener("click", inboxClearAll);
   });
 })();
 
-paint(); resize(); paintBadge();
+paint(); resize(); paintBadge(); paintAuto();
 if(aiReady()){ inboxLoad(); startBadgePoll(); }
 window.__cs = { ask: ask, askLocal: askLocal, analyze: analyze, rank: rank, ITEMS: ITEMS, state: S, ai: AI, aiReady: aiReady, aiBase: aiBase, compressImage: compressImage, renderLocal: renderLocal, sendImage: sendImage, setPending: function(p){ pendingImg = p; refreshAttach(); }, pending: function(){ return pendingImg; },
-  inbox: { load: inboxLoad, items: function(){ return inboxItems; }, card: inboxCard, render: renderInbox, delete: inboxDelete, unread: inboxUnread, markSeen: inboxMarkSeen, time: inboxTime } };
+  inbox: { load: inboxLoad, items: function(){ return inboxItems; }, card: inboxCard, render: renderInbox, delete: inboxDelete, unread: inboxUnread, markSeen: inboxMarkSeen, time: inboxTime,
+    send: inboxSend, toggleAuto: inboxToggleAuto, cfg: function(){ return inboxCfg; }, autoLabel: paintAuto } };
 })();
 </script>
 <script>
