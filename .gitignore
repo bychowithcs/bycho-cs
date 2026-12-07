@@ -3,3 +3,8 @@ shell.html
 items.json
 verify.py
 .github/
+manual.json
+style.css
+body_new.html
+splice_style.py
+*.bak-v13
