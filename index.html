@@ -479,6 +479,82 @@
   .inbox-empty{text-align:center;padding:34px 12px;color:#9AA3AE;font-size:13px;
     line-height:1.75;white-space:pre-line}
 
+  /* ---------- v15: 고객 파란 말풍선 · 판단 이유 접기 · 피드백 학습 ---------- */
+  .cust{margin-top:12px}
+  .cust-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:7px}
+  .cust-badge{display:inline-flex;align-items:center;gap:3px;background:var(--primary);color:#fff;
+    font-size:10.5px;font-weight:800;border-radius:999px;padding:4px 9px;letter-spacing:-.01em}
+  .cust-who{font-size:11px;font-weight:700;color:#8B95A1}
+  .cust-who b{color:#4E5968;font-weight:800}
+  .cust-bubble{position:relative;display:inline-block;max-width:96%;
+    background:var(--primary);color:#fff;border-radius:6px 18px 18px 18px;
+    padding:13px 15px;font-size:14.5px;line-height:1.62;white-space:pre-wrap;word-break:break-word;
+    box-shadow:0 12px 26px -18px rgba(49,130,246,.95)}
+  .cust-bubble::after{content:"";position:absolute;left:0;top:11px;width:0;height:0;
+    border-right:9px solid var(--primary);border-top:7px solid transparent;border-bottom:7px solid transparent;
+    transform:translateX(-8px)}
+
+  .reply{margin-top:15px;background:linear-gradient(180deg,#F2F8FF 0%,#FFFFFF 78%);
+    border:1px solid #DCE9FF;border-radius:18px;padding:14px 14px 13px}
+  .reply-h{display:flex;align-items:center;gap:6px;margin-bottom:9px}
+  .reply-k{font-size:11.5px;font-weight:800;color:var(--primary-ink);letter-spacing:-.01em}
+  .reply .tk-ta{background:#fff;border:1px solid #DCE9FF;min-height:108px}
+  .reply .copy-row{justify-content:stretch}
+  .reply .copy-row .btn-copy{flex:1 1 auto;padding:13px 14px;font-size:13px;border-radius:13px}
+  .reply .tk-row{gap:7px}
+  .reply .tk-row .btn-copy,.reply .tk-row .btn-talk{flex:1 1 auto;padding:13px 14px;font-size:13px;border-radius:13px;
+    box-shadow:0 10px 22px -16px rgba(17,24,39,.9)}
+
+  .reason{margin-top:14px}
+  .why-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;
+    background:var(--surface-2);border-radius:13px;padding:11px 13px;
+    font-size:12.5px;font-weight:800;color:#4E5968;transition:background .16s}
+  .why-toggle:active{background:#EDEFF3}
+  .why-toggle .chev{font-size:11px;color:#9AA3AE;transition:transform .22s ease}
+  .why-toggle.on .chev{transform:rotate(180deg)}
+  .why-body{max-height:0;overflow:hidden;opacity:0;transition:max-height .30s ease, opacity .22s ease}
+  .why-body.open{max-height:1500px;opacity:1}
+  .why-body .sec:first-child{border-top:0;margin-top:12px;padding-top:0}
+
+  .human-pill{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin-top:10px;
+    background:var(--accent-red-bg);border-radius:11px;padding:8px 11px}
+  .hp-tag{font-size:10.5px;font-weight:800;color:#fff;background:var(--accent-red);
+    border-radius:999px;padding:3px 8px;white-space:nowrap}
+  .hp-why{flex:1 1 auto;min-width:0;font-size:11.5px;line-height:1.5;color:#A32A36;font-weight:700}
+
+  .fb{margin-top:12px;border-top:1px dashed #E3E8EF;padding-top:12px}
+  .fb-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;
+    background:#FFF8EA;border-radius:13px;padding:11px 13px;font-size:12px;font-weight:800;color:#8A5A00}
+  .fb-toggle:active{background:#FFF1D6}
+  .fb-toggle .chev{font-size:11px;color:#C08A2E;transition:transform .22s ease}
+  .fb-toggle.on .chev{transform:rotate(180deg)}
+  .fb-body{max-height:0;overflow:hidden;opacity:0;transition:max-height .3s ease, opacity .22s ease, padding .2s ease}
+  .fb-body.open{max-height:460px;opacity:1;padding-top:10px}
+  .fb-hint{margin:0 0 8px;font-size:11.5px;line-height:1.55;color:#8B95A1;word-break:keep-all}
+  .fb-ta{display:block;width:100%;box-sizing:border-box;min-height:76px;resize:vertical;background:#fff;
+    border:1px solid #E3E8EF;border-radius:12px;padding:11px 12px;
+    font-family:inherit;font-size:13px;line-height:1.6;color:#333D4B;outline:none;transition:box-shadow .16s, border-color .16s}
+  .fb-ta:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(49,130,246,.12)}
+  .fb-row{display:flex;gap:6px;align-items:center;margin-top:8px}
+  .fb-scope{background:var(--surface-2);border-radius:10px;padding:9px 11px;font-size:11.5px;font-weight:800;color:#6B7684}
+  .fb-scope.all{background:var(--primary-weak);color:var(--primary-ink)}
+  .fb-save{margin-left:auto;background:#191F28;color:#fff;border-radius:11px;padding:10px 16px;
+    font-size:12.5px;font-weight:800;transition:transform .12s, opacity .16s}
+  .fb-save:active{transform:scale(.97)}
+  .fb-save[disabled]{opacity:.55}
+  .fb-regen{margin-top:8px;width:100%;background:#fff;border:1px solid #E3E8EF;border-radius:11px;
+    padding:10px;font-size:12px;font-weight:800;color:#4E5968}
+
+  .fb-item{background:var(--surface-2);border-radius:14px;padding:12px 13px;margin-top:8px}
+  .fb-item-h{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+  .fb-shop{font-size:10.5px;font-weight:800;color:var(--primary-ink);background:var(--primary-weak);
+    border-radius:8px;padding:3px 8px;white-space:nowrap}
+  .fb-date{font-size:10.5px;color:#9AA3AE}
+  .fb-item-t{font-size:13px;line-height:1.55;color:#333D4B;word-break:keep-all}
+  .fb-item-q{margin-top:5px;font-size:11.5px;color:#8B95A1;line-height:1.5;word-break:keep-all}
+  .fb-del{margin-top:8px;font-size:11.5px;font-weight:800;color:var(--accent-red);
+    background:#fff;border-radius:9px;padding:6px 10px}
+
   /* ---------- narrow phone ---------- */
   @media (max-width:440px){
     .top-bar{gap:8px;padding-left:14px;padding-right:14px}
@@ -881,6 +957,15 @@
       </ul>
     </section>
 
+    <section class="card" id="fbCard">
+      <p class="card-title">대표 피드백 학습</p>
+      <p class="card-sub" style="margin-bottom:4px">AI가 틀린 답을 하면 답변 카드에서 피드백을 남겨 주세요. 저장된 지시는 다음 답변부터 최우선으로 반영됩니다.</p>
+      <div id="fbList"></div>
+      <div class="fb-row" style="justify-content:flex-start;margin-top:12px">
+        <button class="btn-secondary" id="fbRefresh">목록 새로고침</button>
+      </div>
+    </section>
+
     <p class="foot">바이초(BYCHO) 본사 · 가맹점 CS 비서<br>본점 디자이너 실명과 주소는 넣지 않았습니다. 지점별 조건은 내 매장 기준에 저장됩니다.</p>
   </div>
 </main>
@@ -1280,6 +1365,242 @@ function secRaw(label, node, num){
   d.appendChild(node);
   return d;
 }
+
+/* ---------------- v15: 고객 파란 말풍선 · 판단 이유 접기 · 피드백 학습 ---------------- */
+/* 고객이 보낸 메시지 — 토스 블루 말풍선 + 👤 고객 문의 배지 + 고객명·지점 헤더 */
+function customerBubble(it){
+  it = it || {};
+  var wrap = el("div","cust");
+  var head = el("div","cust-head");
+  head.appendChild(el("span","cust-badge","👤 고객 문의"));
+  var who = el("span","cust-who");
+  who.appendChild(el("span", null, "톡톡 고객 "));
+  who.appendChild(el("b", null, shortUser(it.user)));
+  who.appendChild(el("span", null, " · " + shopLabel()));
+  head.appendChild(who);
+  wrap.appendChild(head);
+  wrap.appendChild(el("div","cust-bubble", String(it.text || "")));
+  return wrap;
+}
+
+/* 사람이 봐야 하는 건 — 작고 깔끔한 배지 한 줄 */
+function needsHumanPill(tag, reason){
+  var box = el("div","human-pill");
+  box.appendChild(el("span","hp-tag", tag || "직접 확인 필요"));
+  box.appendChild(el("span","hp-why", reason || "AI가 사람 확인이 필요하다고 판단했습니다."));
+  return box;
+}
+
+/* 판단 이유 — 기본 접힘, 누르면 펼쳐지는 아코디언 */
+function reasonAccordion(items){
+  var wrap = el("div","reason");
+  var btn = el("button","why-toggle");
+  btn.setAttribute("aria-expanded","false");
+  var lab = el("span", null, "🔍 판단 이유 보기");
+  btn.appendChild(lab);
+  btn.appendChild(el("span","chev","▾"));
+  wrap.appendChild(btn);
+  var body = el("div","why-body");
+  (items || []).forEach(function(it){
+    if(!it || !it.value) return;
+    var s = el("div","sec");
+    s.appendChild(el("div","sec-lbl", it.label));
+    s.appendChild(it.rule ? el("div","rule-line", it.value) : el("p", null, it.value));
+    body.appendChild(s);
+  });
+  wrap.appendChild(body);
+  btn.addEventListener("click", function(){
+    var open = !body.classList.contains("open");
+    body.classList.toggle("open", open);
+    btn.classList.toggle("on", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    lab.textContent = open ? "🔍 판단 이유 접기" : "🔍 판단 이유 보기";
+  });
+  return wrap;
+}
+
+/* AI 답변 — 가장 눈에 띄는 복붙 박스 */
+function replyBlock(node){
+  var wrap = el("div","reply");
+  var hd = el("div","reply-h");
+  hd.appendChild(el("span","reply-k","📋 AI 답변 · 복붙해서 보내세요"));
+  wrap.appendChild(hd);
+  wrap.appendChild(node);
+  return wrap;
+}
+
+/* 대표 피드백 — 저장하면 다음 답변부터 서버 프롬프트에 최우선으로 학습된다 */
+var fbRules = [];
+
+function fbShopLabel(shop){
+  var s = String(shop || "").toLowerCase();
+  if(!s) return "마곡본점";
+  if(s === "all") return "전 지점";
+  var m = shopMeta(s);
+  return m ? m.name : s;
+}
+function fbDate(iso){
+  var s = String(iso || "");
+  if(s.length < 16) return "";
+  return s.slice(0,10).replace(/-/g,".") + " " + s.slice(11,16);
+}
+
+function feedbackBox(ctx){
+  ctx = ctx || {};
+  var wrap = el("div","fb");
+  var btn = el("button","fb-toggle");
+  btn.setAttribute("aria-expanded","false");
+  btn.appendChild(el("span", null, "💡 이 답변 피드백 (추가 학습)"));
+  btn.appendChild(el("span","chev","▾"));
+  wrap.appendChild(btn);
+
+  var body = el("div","fb-body");
+  body.appendChild(el("div","fb-hint",
+    "AI가 틀린 부분을 그대로 적어 주세요. 저장하면 다음 답변부터 최우선으로 반영됩니다. 예: “이 경우엔 17만 원 안내해야 해”"));
+  var ta = document.createElement("textarea");
+  ta.className = "fb-ta";
+  ta.setAttribute("aria-label","AI 답변 피드백");
+  ta.setAttribute("placeholder","예: 이 경우엔 17만 원 안내해야 해");
+  body.appendChild(ta);
+
+  var row = el("div","fb-row");
+  var scope = el("button","fb-scope","이 지점만");
+  var scopeAll = false;
+  scope.addEventListener("click", function(){
+    scopeAll = !scopeAll;
+    scope.textContent = scopeAll ? "전 지점 공통" : "이 지점만";
+    scope.classList.toggle("all", scopeAll);
+  });
+  row.appendChild(scope);
+  var save = el("button","fb-save","학습 저장");
+  row.appendChild(save);
+  body.appendChild(row);
+  wrap.appendChild(body);
+
+  var regen = null;
+  btn.addEventListener("click", function(){
+    var open = !body.classList.contains("open");
+    body.classList.toggle("open", open);
+    btn.classList.toggle("on", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+
+  save.addEventListener("click", function(){
+    var text = String(ta.value || "").trim();
+    if(!text){ toast("피드백 내용을 적어 주세요"); return; }
+    if(!aiReady()){ toast("AI 서버 주소를 먼저 넣어 주세요"); return; }
+    save.disabled = true;
+    save.textContent = "저장 중...";
+    var payload = {
+      shop: scopeAll ? "all" : SHOP_ID,
+      customerText: String(ctx.customerText || "").slice(0, 500),
+      badReply: String(ctx.badReply || "").slice(0, 1000),
+      feedback: text,
+      inboxId: ctx.inboxId || ""
+    };
+    var p;
+    try{
+      p = fetch(aiBase() + "/api/cs/feedback", { method:"POST",
+        headers: { "Content-Type":"application/json", "X-Bycho-Pin": AI_PIN },
+        body: JSON.stringify(payload) });
+    }catch(e){
+      save.disabled = false; save.textContent = "학습 저장";
+      toast("서버 주소 형식이 올바르지 않습니다");
+      return;
+    }
+    p.then(function(res){
+      return res.json().catch(function(){ return null; }).then(function(j){ return { s: res.status, j: j }; });
+    }).then(function(r){
+      save.disabled = false;
+      save.textContent = "학습 저장";
+      if(r.s === 200 && r.j && r.j.ok){
+        ta.value = "";
+        body.classList.remove("open");
+        btn.classList.remove("on");
+        btn.setAttribute("aria-expanded","false");
+        toast("학습 완료! 다음 답변부터 반영됩니다");
+        feedbackLoad();
+        if(!regen){
+          regen = el("button","fb-regen","🔄 다시 생성해서 반영 확인");
+          regen.addEventListener("click", function(){
+            if(typeof ctx.onRegenerate === "function"){ ctx.onRegenerate(regen); }
+            else { toast("이미 만들어진 답변은 다시 분석을 눌러 주세요"); }
+          });
+          wrap.appendChild(regen);
+        }
+      } else if(r.s === 401){
+        toast("비밀번호가 맞지 않습니다");
+      } else {
+        toast((r.j && r.j.message) || "피드백을 저장하지 못했습니다");
+      }
+    }, function(){
+      save.disabled = false;
+      save.textContent = "학습 저장";
+      toast("서버에 연결하지 못했습니다");
+    });
+  });
+  return wrap;
+}
+
+function renderFeedbackList(){
+  var box = document.getElementById("fbList");
+  if(!box) return;
+  box.innerHTML = "";
+  if(!fbRules.length){
+    box.appendChild(el("div","inbox-empty",
+      "아직 저장된 피드백이 없습니다.\n답변 카드의 💡 이 답변 피드백에서 바로 학습시킬 수 있어요."));
+    return;
+  }
+  fbRules.forEach(function(it){
+    var row = el("div","fb-item");
+    var hd = el("div","fb-item-h");
+    hd.appendChild(el("span","fb-shop", fbShopLabel(it.shop)));
+    hd.appendChild(el("span","fb-date", fbDate(it.createdAt)));
+    row.appendChild(hd);
+    row.appendChild(el("div","fb-item-t", String(it.feedback || "")));
+    if(it.customerText) row.appendChild(el("div","fb-item-q", "고객: " + it.customerText));
+    var del = el("button","fb-del","삭제");
+    del.addEventListener("click", function(){ feedbackDelete(it.id); });
+    row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+
+function feedbackLoad(done){
+  if(!aiReady()){ fbRules = []; renderFeedbackList(); if(done) done(); return; }
+  var p;
+  try{
+    p = fetch(aiBase() + "/api/cs/feedback", { method:"GET", headers: { "X-Bycho-Pin": AI_PIN } });
+  }catch(e){ if(done) done(); return; }
+  p.then(function(res){
+    return res.json().catch(function(){ return null; }).then(function(j){ return { s: res.status, j: j }; });
+  }).then(function(r){
+    if(r.s === 200 && r.j && r.j.items){ fbRules = r.j.items; renderFeedbackList(); }
+    if(done) done();
+  }, function(){ if(done) done(); });
+}
+
+function feedbackDelete(id){
+  if(!aiReady() || !id) return;
+  var p;
+  try{
+    p = fetch(aiBase() + "/api/cs/feedback/" + encodeURIComponent(id),
+      { method:"DELETE", headers: { "X-Bycho-Pin": AI_PIN } });
+  }catch(e){ toast("삭제하지 못했습니다"); return; }
+  p.then(function(res){
+    return res.json().catch(function(){ return null; }).then(function(j){ return { s: res.status, j: j }; });
+  }).then(function(r){
+    if(r.s === 200 && r.j && r.j.ok){
+      var next = [];
+      for(var i=0;i<fbRules.length;i++){ if(fbRules[i].id !== id) next.push(fbRules[i]); }
+      fbRules = next;
+      renderFeedbackList();
+      toast("피드백을 지웠습니다");
+    } else {
+      toast((r.j && r.j.message) || "삭제하지 못했습니다");
+    }
+  }, function(){ toast("서버에 연결하지 못했습니다"); });
+}
 function caseNode(c){
   var wrap = el("div");
   if(c.quote){
@@ -1607,23 +1928,29 @@ function aiCard(d, meta, refText){
   card.appendChild(h);
 
   if(d.needsHuman){
-    var hb = el("div", "tk-holdbox");
-    hb.appendChild(el("b", null, "직접 확인 필요"));
-    hb.appendChild(el("div", null, d.humanReason || "AI가 사람 확인이 필요하다고 판단했습니다."));
-    card.appendChild(hb);
+    card.appendChild(needsHumanPill("직접 확인 필요", d.humanReason || "AI가 사람 확인이 필요하다고 판단했습니다."));
   }
 
-  card.appendChild(sec("원장님께", d.verdict, "①"));
+  card.appendChild(reasonAccordion([
+    { label: "① 원장님께", value: d.verdict },
+    { label: "② 적용 규정", value: d.rule, rule: true },
+    { label: "③ 고객은 왜 그렇게 느낄까", value: d.why },
+    { label: "④ 매장이 지켜야 하는 선", value: d.stance }
+  ]));
 
-  var reg = el("div", "sec");
-  reg.appendChild(el("div", "sec-lbl", "② 적용 규정"));
-  if(d.rule) reg.appendChild(el("div", "rule-line", d.rule));
-  card.appendChild(reg);
+  if(d.reply) card.appendChild(replyBlock(msgNode(d.reply, "📋 멘트 복사", { talktalk:true })));
 
-  card.appendChild(sec("고객은 왜 그렇게 느낄까", d.why, "③"));
-  card.appendChild(sec("매장이 지켜야 하는 선", d.stance, "④"));
-
-  if(d.reply) card.appendChild(secRaw("복붙 멘트", msgNode(d.reply, "멘트 복사", { talktalk:true }), "⑤"));
+  card.appendChild(feedbackBox({
+    customerText: refText || "",
+    badReply: d.reply || "",
+    inboxId: "",
+    onRegenerate: function(btn){
+      if(!refText){ toast("다시 물어볼 문장을 찾지 못했습니다"); return; }
+      if(btn) btn.textContent = "다시 생성 중...";
+      ask(refText, false);
+      setTimeout(function(){ if(btn) btn.textContent = "🔄 다시 생성해서 반영 확인"; }, 1200);
+    }
+  }));
 
   var r = rank(refText || "");
   if(r.length && r[0].sc >= 5){
@@ -1859,7 +2186,7 @@ function showTab(name){
   if(name === "inbox"){ openInbox(); }
   else if(name === "ask"){ if(aiReady()) inboxLoad(); inboxStartPolling(); }
   else if(name === "man"){ closeInbox(); manRender(); }
-  else { closeInbox(); }
+  else { closeInbox(); if(name === "m") feedbackLoad(); }
   window.scrollTo(0,0);
 }
 tabBtns.forEach(function(b){
@@ -2374,12 +2701,12 @@ function msgEditor(it){
   wrap.appendChild(ta);
 
   var row = el("div", "tk-row");
-  var cp = el("button", "btn-copy", "멘트 복사");
+  var cp = el("button", "btn-copy", "📋 멘트 복사");
   cp.addEventListener("click", function(){ copyText(String(ta.value || "")); });
   row.appendChild(cp);
 
   var already = (it.sendStatus === "auto_sent" || it.sendStatus === "manual_sent");
-  var sb = el("button", "btn-talk", already ? "다시 전송" : "톡톡으로 전송");
+  var sb = el("button", "btn-talk", already ? "📤 다시 전송" : "📤 톡톡으로 전송");
   sb.addEventListener("click", function(){ inboxSend(it.id, ta.value, sb); });
   row.appendChild(sb);
   wrap.appendChild(row);
@@ -2512,13 +2839,10 @@ function inboxCard(it, opts){
   var bdg = sendBadges(it);
   if(bdg) card.appendChild(bdg);
   if(it.sendStatus === "hold_human"){
-    var hb = el("div", "tk-holdbox");
-    hb.appendChild(el("b", null, "자동 발송을 보류한 이유"));
-    hb.appendChild(el("div", null, it.humanReason || ai.humanReason || "AI가 사람 확인이 필요하다고 판단했습니다."));
-    card.appendChild(hb);
+    card.appendChild(needsHumanPill("자동 발송 보류", it.humanReason || ai.humanReason || "AI가 사람 확인이 필요하다고 판단했습니다."));
   }
 
-  if(it.text && !opts.hideText) card.appendChild(el("div", "tk-msg", it.text));
+  if(it.text && !opts.hideText) card.appendChild(customerBubble(it));
   if(it.imageUrl){
     var im = document.createElement("img");
     im.className = "tk-img";
@@ -2529,19 +2853,23 @@ function inboxCard(it, opts){
   }
 
   if(ai.reply){
-    var s1 = sec("원장님께", ai.verdict, "①");
-    if(s1) card.appendChild(s1);
-    if(ai.rule){
-      var reg = el("div", "sec");
-      reg.appendChild(el("div", "sec-lbl", "② 적용 규정"));
-      reg.appendChild(el("div", "rule-line", ai.rule));
-      card.appendChild(reg);
+    if((ai.needsHuman || it.needsHuman) && it.sendStatus !== "hold_human"){
+      card.appendChild(needsHumanPill("직접 확인 필요", it.humanReason || ai.humanReason || "AI가 사람 확인이 필요하다고 판단했습니다."));
     }
-    var s3 = sec("고객은 왜 그렇게 느낄까", ai.why, "③");
-    if(s3) card.appendChild(s3);
-    var s4 = sec("매장이 지켜야 하는 선", ai.stance, "④");
-    if(s4) card.appendChild(s4);
-    card.appendChild(secRaw("보낼 멘트 (수정해서 전송할 수 있습니다)", msgEditor(it), "⑤"));
+    card.appendChild(reasonAccordion([
+      { label: "① 원장님께", value: ai.verdict },
+      { label: "② 적용 규정", value: ai.rule, rule: true },
+      { label: "③ 고객은 왜 그렇게 느낄까", value: ai.why },
+      { label: "④ 매장이 지켜야 하는 선", value: ai.stance }
+    ]));
+    card.appendChild(replyBlock(msgEditor(it)));
+    card.appendChild(feedbackBox({
+      customerText: it.text || "",
+      badReply: ai.reply || "",
+      inboxId: it.id,
+      onRegenerate: function(btn){ inboxReanalyze(it.id, btn, "🔄 다시 생성해서 반영 확인"); }
+    }));
+    if(it.feedbackNote) card.appendChild(el("div", "tk-note", "💡 학습된 피드백: " + it.feedbackNote));
   } else if(st === "waiting"){
     var wn = el("div", "sec");
     wn.appendChild(el("div", "sec-lbl", "3분 대기 중 (일괄 답장)"));
@@ -2583,12 +2911,7 @@ var THREAD_INBOX_FIRST = 5;  // 앱을 처음 열었을 때 보여 줄 최근 �
 
 function threadInboxBubble(it){
   var wrap = el("div");
-  var head = el("div", "th-in-h");
-  head.appendChild(el("span", null, "💬"));
-  head.appendChild(el("span", null, "톡톡 고객 " + shortUser(it.user)));
-  head.appendChild(el("span", null, "· " + inboxTime(it.receivedAt)));
-  wrap.appendChild(head);
-  if(it.text) wrap.appendChild(el("div", "th-in-t", it.text));
+  wrap.appendChild(customerBubble(it));
   return wrap;
 }
 
@@ -2798,6 +3121,8 @@ document.getElementById("inboxRefresh").addEventListener("click", function(){
 });
 document.getElementById("inboxClear").addEventListener("click", inboxClearAll);
 document.getElementById("inboxAutoBtn").addEventListener("click", inboxToggleAuto);
+var fbRefreshBtn = document.getElementById("fbRefresh");
+if(fbRefreshBtn) fbRefreshBtn.addEventListener("click", function(){ toast("피드백 목록을 새로고침합니다"); feedbackLoad(); });
 if(typeof setInterval === "function") setInterval(tickWaitingBadges, 1000);
 
 /* ---------------- 매장 매뉴얼 (응대 A–Z · 운영 Q&A) ---------------- */
@@ -3021,7 +3346,9 @@ window.__cs = { ask: ask, askLocal: askLocal, analyze: analyze, rank: rank, ITEM
   manual: { data: function(){ return MAN; }, steps: function(){ return (MAN.steps || []).length; }, qa: function(){ return (MAN.qa || []).length; },
     render: manRender, counts: manCounts, show: manShowMode, mode: function(){ return manMode; },
     search: function(q){ if(manElSearch) manElSearch.value = (q == null ? "" : String(q)); manRender(); return manCounts(q); },
-    step: function(no){ var out = null; (MAN.steps || []).forEach(function(s){ if(s.no === no) out = s; }); return out; } } };
+    step: function(no){ var out = null; (MAN.steps || []).forEach(function(s){ if(s.no === no) out = s; }); return out; } },
+  feedback: { load: feedbackLoad, list: function(){ return fbRules; }, remove: feedbackDelete,
+    render: renderFeedbackList, box: feedbackBox, shopLabel: fbShopLabel } };
 })();
 </script>
 <script>
