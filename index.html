@@ -270,8 +270,9 @@
     background:var(--surface-sub);border-radius:8px;padding:4px 7px;margin-top:1px}
   .row-tx{flex:1;min-width:0}
   .row-ti{font-size:14.5px;font-weight:700;line-height:1.46;letter-spacing:-.02em;color:#191F28}
-  .row-me{font-size:11.5px;color:#9AA3AE;margin-top:5px}
-  .row-ar{flex:0 0 auto;font-size:11px;color:#C4CBD4;transition:transform .2s;margin-top:3px}
+  .row-me{font-size:11.5px;color:#9AA3AE;margin-top:5px;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .row-ar{flex:0 0 auto;font-size:11px;color:#B0B8C1;transition:transform .2s;margin-top:3px}
   .row.open .row-ar{transform:rotate(180deg)}
   .row-b{display:none;padding:0 16px 18px}
   .row.open .row-b{display:block}
@@ -322,9 +323,9 @@
     letter-spacing:-.02em;transition:background .18s, color .18s}
   .step-card.open .step-no{background:var(--primary);color:#fff}
   .step-tx{flex:1;min-width:0}
-  .step-ti{font-size:15.5px;font-weight:800;letter-spacing:-.03em;color:#191F28}
+  .step-ti{font-size:16px;font-weight:800;letter-spacing:-.03em;color:#191F28}
   .step-meta{font-size:11.5px;color:#9AA3AE;margin-top:3px}
-  .step-ar{flex:0 0 auto;color:#C4CBD4;font-size:11px;transition:transform .2s}
+  .step-ar{flex:0 0 auto;color:#B0B8C1;font-size:11px;transition:transform .2s}
   .step-card.open .step-ar{transform:rotate(180deg)}
   .step-body{display:none;padding:0 16px 18px}
   .step-card.open .step-body{display:block;animation:pageIn .2s ease}
@@ -346,7 +347,7 @@
   .qa-q{font-size:14.5px;font-weight:700;line-height:1.52;letter-spacing:-.02em;color:#191F28;
     display:flex;gap:9px;align-items:flex-start}
   .qa-q .qt{flex:1;min-width:0}
-  .qa-q .qa-ar{flex:0 0 auto;color:#C4CBD4;font-size:11px;transition:transform .2s;margin-top:3px}
+  .qa-q .qa-ar{flex:0 0 auto;color:#B0B8C1;font-size:11px;transition:transform .2s;margin-top:3px}
   .qa-card.open .qa-ar{transform:rotate(180deg)}
   .qa-body{display:none;padding:0 16px 18px}
   .qa-card.open .qa-body{display:block;animation:pageIn .2s ease}
@@ -495,6 +496,7 @@
     .inner{max-width:880px}
     #listC,#listQ{display:grid;grid-template-columns:1fr 1fr;gap:9px;align-items:start}
     .page{padding-top:24px}
+    .filters{flex-wrap:wrap;overflow:visible}
     .top-bar{padding-left:max(18px, calc(50% - 440px));padding-right:max(18px, calc(50% - 440px))}
     .shop-bar{padding-left:max(16px, calc(50% - 440px));padding-right:max(16px, calc(50% - 440px))}
     .composer{padding-left:max(14px, calc(50% - 440px));padding-right:max(14px, calc(50% - 440px))}
@@ -503,6 +505,28 @@
     .tab-btn.active{background:var(--primary-weak)}
     .tab-btn.active:before{display:none}
   }
+  /* ---------- PIN lock (PWA only) ---------- */
+  .lock{position:fixed;inset:0;z-index:200;background:#FFFFFF;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+    padding:calc(var(--safe-t) + 28px) 24px calc(var(--safe-b) + 24px)}
+  .lock-logo{width:92px;height:92px;border-radius:27px;background:#111 url(data:image/jpeg;base64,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rfHnOpgpzuDWX5jKyntUdqnyXHRMHelMzHMsJUbKmZe/tTsazcNIzykyyxhLa0dvcpWbFB0W34dqOObfAq6Tx4V2PNOvasMmjLtW6oYhEF6f7NDzbAb4/SnOos2hOHKIq8kci3urT52WiHFqZlo2f5d8eKV7/kYdjPngZtAEzlXEc6YaAwXjpRVQaV5KJuokTSo6lj/e/EU6GXGG1g7UcodrDqrUpmXbWix0j7P3/9oADAMBAAIAAwAAABD7777777777777777777777777777777777777777776cADf777777776EABX777777774ES0Xb777777741CkRb777777744Ws/777777775m9XPb77777775464577777777777777777777777777777777777777777777/8QAGREAAgMBAAAAAAAAAAAAAAAAAREAEDBQ/9oACAEDAQE/EOWTHHAcjYyNvI6kRUtXBiqUXN//xAAUEQEAAAAAAAAAAAAAAAAAAABw/9oACAECAQE/ECn/xAAmEAEAAQQBAwQDAQEAAAAAAAABEQAhMUFRQGFxEIGRoSBwscHw/9oACAEBAAE/EP0+pPgb71tPYl7UiIy4A92P56qlTBaf/ndCJyVcsgQ8THRoSKYSSQrsEvtURUaMvbbTdfySopHEAqGgMxycuiIyk1Bg/JXQLNjk/J+Oj4GD8DpmuA/tAuJnV4gY8kFQsBBCRrBd5Vdqvbo+Bg9Z1bX4FlaDZyXEBKi4IdFsEiuYNRZkzp4jPuhzckiQ5WB3FOj4GD0+wKAD7Ky64bcDf5Uvy0DUsMEQAegKMkHBsHibJsmm4r3tInyPRcDB6HuaRhEhKVChTJbcNqB7qhCxkBEiJkT0cNGACCjlX2uhMohF4EfKFGD1TbFvOkXyHhMkD2kEO76PsA9ABKrwFDNI7ckoL7DockFjHSJ4Qo4B0gIC5OXNsYe8lAT43J9wl9G4KWGQ9ZWPm2eVXdSOGrJmf3D5DVGzKEm5VsVa5rx+0T3tgtM9Ekj5MjkTFFIcQSoPKX7rKAJ591WkoUiXEo3FyCVfLehBUyQB4Fg6OO7qUDhLZ2tzWELLg7gWSk1CbXpYp8Cgebp+kRw0fXAiMJKXgjbkqbFwpxiAw9ie9GucksmMiEHc0BzxUgOAzbdIGGyixZGJm7E6moVonm3AwIxeE8T0J3ddJYTJwm9SabOhpFiM/hteam0KKXuGModwMMqpZQNSsJvd+SgVAC+RX8BGooyDBeYDI+VLT+OALbBeag1NjPa41Z8aArcz1sEu7H/fQumGSEuIkDhbirHAYRuEgQWJ3rEyp4jMgEAwzFCrIvChkR00ghazcYWDPlQOgB2eJIjms3VlvSpVvIo2Rlvim4hMh7VDbNkY0ham9yryImNsW4LwEv6f/9k=) center/cover no-repeat;
+    box-shadow:0 18px 40px -18px rgba(17,24,39,.55), 0 2px 6px rgba(17,24,39,.12)}
+  .lock-title{font-size:17px;font-weight:800;letter-spacing:-.03em;margin:20px 0 0;text-align:center}
+  .lock-sub{font-size:12.5px;color:var(--text-muted);margin:7px 0 0;text-align:center;line-height:1.55}
+  .dots{display:flex;gap:14px;margin:26px 0 4px}
+  .dot{width:12px;height:12px;border-radius:50%;background:#E5E8EB;border:0}
+  .dot.on{background:var(--primary);box-shadow:0 0 0 4px rgba(49,130,246,.12)}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:284px;margin-top:18px}
+  .key{height:56px;border-radius:18px;background:#F7F8FA;font-size:20px;font-weight:700;
+    color:var(--text);display:grid;place-items:center;border:0;transition:transform .12s, background .16s}
+  .key:active{background:#EDEFF3;transform:scale(.96)}
+  .key.ghost{background:transparent;font-size:15px;color:var(--text-muted)}
+  .lock-err{font-size:12px;color:var(--accent-red);min-height:17px;margin:14px 0 0;font-weight:700}
+  .lock-note{font-size:11px;color:var(--text-muted);position:absolute;bottom:calc(var(--safe-b) + 16px);text-align:center}
+  @keyframes lockShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}
+    60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+  .lock.shake .dots{animation:lockShake .32s}
+
   /* ---------- PIN lock (PWA only) ---------- */
   .lock{position:fixed;inset:0;z-index:200;background:#FFFFFF;display:flex;flex-direction:column;
     align-items:center;justify-content:center;
@@ -2012,8 +2036,8 @@ function pillText(){
   var a = shopShort();
   var arr = [];
   if(S.magic === "yes") arr.push("매직");
-  if(S.dye === "color") arr.push("컬러염색");
-  else if(S.dye === "black") arr.push("블랙염색");
+  if(S.dye === "color") arr.push("컬러");
+  else if(S.dye === "black") arr.push("블랙");
   if(S.cut === "yes") arr.push("커트");
   var b = arr.length ? arr.join("·") : "붙임머리 전담";
   return a + " · " + b;
