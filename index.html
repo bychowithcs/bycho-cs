@@ -577,6 +577,9 @@
   .cm.out .cm-b{background:var(--surface-2);color:#333D4B;border-radius:16px 5px 16px 16px;box-shadow:none}
   .cm.out.cm-draft .cm-b{background:#FFFCF3;border:1px dashed #E7CD97;color:#6B5A2E}
   .cm-t{font-size:10px;color:#9AA3AE;white-space:nowrap;flex:0 0 auto;padding-bottom:2px}
+  .cm-col{display:flex;flex-direction:column;align-items:flex-end;margin-top:7px}
+  .cm-col .cm{margin-top:0}
+  .cm-cap{font-size:10px;font-weight:700;color:#B08A3E;margin-bottom:4px;padding-right:2px}
   .cm-img{display:block;max-width:74%;max-height:220px;object-fit:contain;border-radius:14px;
     background:var(--surface-sub);margin-top:6px}
   .room-acts{border-top:1px solid #F2F4F6;margin-top:12px;padding:2px 15px 15px}
@@ -2923,13 +2926,17 @@ function cmIn(text, at){
   return row;
 }
 function cmOut(text, at, draft){
+  var wrap = el("div", "cm-col");
+  if(draft){
+    var cap = "초안 · 발송 안 함";
+    if(chatClock(at)) cap += " · " + chatClock(at);
+    wrap.appendChild(el("div", "cm-cap", cap));
+  }
   var row = el("div", "cm out" + (draft ? " cm-draft" : ""));
-  var lab = draft ? "초안 · 발송 안 함" : (chatClock(at) || "");
-  if(draft && chatClock(at)) lab += " · " + chatClock(at);
-  if(draft) row.appendChild(el("div", "cm-t", lab));
   row.appendChild(el("div", "cm-b cm-out", String(text || "")));
   if(!draft && chatClock(at)) row.appendChild(el("div", "cm-t", chatClock(at)));
-  return row;
+  wrap.appendChild(row);
+  return wrap;
 }
 function cmImg(url){
   var im = document.createElement("img");
