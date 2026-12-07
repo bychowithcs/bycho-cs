@@ -11,9 +11,20 @@
 <script>
 (function(){
   var f = document.getElementById('f');
-  var y = parseInt((location.search.match(/[?&]y=(\d+)/) || [0,0])[1], 10) || 0;
-  function pin(){ try{ f.contentWindow.scrollTo(0, y); }catch(e){} }
-  f.addEventListener('load', function(){ setTimeout(pin, 200); });
-  setInterval(pin, 700);
+  var q = location.search;
+  var y = parseInt((q.match(/[?&]y=(\d+)/) || [0,0])[1], 10) || 0;
+  var tab = (q.match(/[?&]tab=([a-z]+)/) || [0,''])[1];
+  function win(){ try{ return f.contentWindow; }catch(e){ return null; } }
+  function go(){
+    var w = win(); if(!w) return;
+    try{
+      if(tab){
+        var b = w.document.querySelector('.inbox-btn, [data-tab="'+tab+'"]');
+        if(b) b.click();
+      }
+      w.scrollTo(0, y);
+    }catch(e){}
+  }
+  f.addEventListener('load', function(){ setTimeout(go, 1200); setTimeout(go, 2600); });
 })();
 </script></body></html>
