@@ -2748,7 +2748,7 @@ var inboxItems = [];
 var inboxTimer = null;
 var inboxBusy = false;
 var inboxCfg = { autoSend: null, sendToken: "" };
-var ANALYSIS_LABEL = "즉시 분석";   // 2026-12-08 3분 대기 폐지 — 수신 즉시 분석
+var ANALYSIS_LABEL = "즉시 분석";   // 2026-12-08 대기 규칙 폐지 — 수신 즉시 분석
 var SEND_LABEL = {
   auto_sent: "자동 발송 완료",
   manual_sent: "수동 전송 완료",
@@ -2757,8 +2757,8 @@ var SEND_LABEL = {
   send_failed: "전송 실패"
 };
 
-/* 2026-12-08 3분(180초) 대기 폐지 — 고객 메시지는 도착 즉시 서버가 분석한다.
-   예전 KV 에 남은 status:"waiting" 항목만 '접수됨 · 곧 분석'으로 보여 준다(서버 cron 이 바로 집는다). */
+/* 2026-12-08 대기 규칙 폐지 — 고객 메시지는 도착 즉시 서버가 분석한다.
+   이전 KV 에 남은 status:"waiting" 항목만 '접수됨 · 곧 분석'으로 보여 준다(서버 cron 이 바로 집는다). */
 function statusLabel(st){
   st = String(st || "");
   if(st === "ready") return "AI 분석 완료";
@@ -3305,7 +3305,7 @@ function inboxCard(it, opts){
   } else if(st === "waiting"){
     var wn = el("div", "sec");
     wn.appendChild(el("div", "sec-lbl", "접수됨 · 곧 분석"));
-    wn.appendChild(el("p", null, "예전 3분 대기로 들어온 문의입니다. 지금은 문의가 들어오는 즉시 분석합니다. 이 건도 바로 분석하려면 아래 지금 바로 분석을 눌러 주세요."));
+    wn.appendChild(el("p", null, "이전에 접수된 문의입니다. 지금은 문의가 들어오는 즉시 분석합니다. 이 건도 바로 분석하려면 아래 지금 바로 분석을 눌러 주세요."));
     card.appendChild(wn);
   } else if(st === "failed"){
     card.appendChild(warnNote(ai.message || "AI 분석이 끝나지 않았습니다. 다시 분석을 눌러 주세요."));
