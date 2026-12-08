@@ -923,7 +923,7 @@
     <div class="tk-auto" id="inboxAutoRow">
       <div class="tk-auto-txt">
         <b>자동 발송</b>
-        <span id="inboxAutoSub">켜 두면 마지막 메시지 뒤 3분이 지나 BY CHO AI가 한 번에 답장합니다. 클레임·민감 건은 자동으로 보류합니다.</span>
+        <span id="inboxAutoSub">켜 두면 문의가 들어온 즉시 BY CHO AI가 답장합니다. 클레임·민감 건은 자동으로 보류합니다.</span>
       </div>
       <button class="tk-switch" id="inboxAutoBtn" role="switch" aria-checked="false" aria-label="자동 발송 켜고 끄기">
         <span class="dot"></span><span id="inboxAutoLabel">불러오는 중</span>
@@ -2748,7 +2748,7 @@ var inboxItems = [];
 var inboxTimer = null;
 var inboxBusy = false;
 var inboxCfg = { autoSend: null, sendToken: "" };
-var DEBOUNCE_SEC = 180;   // 서버(/api/health debounceSec)와 같은 3분
+var ANALYSIS_LABEL = "즉시 분석";   // 2026-12-08 3분 대기 폐지 — 수신 즉시 분석
 var SEND_LABEL = {
   auto_sent: "자동 발송 완료",
   manual_sent: "수동 전송 완료",
@@ -2757,28 +2757,17 @@ var SEND_LABEL = {
   send_failed: "전송 실패"
 };
 
-/* 마지막 메시지 뒤 3분이 지나면 서버 cron 이 분석·발송한다.
-   카드에는 남은 시간을 초 단위로 보여 주고, 급하면 '지금 바로 분석'을 누르게 한다. */
-function debounceLeft(it){
-  var t = Date.parse(String((it && it.sendAfter) || ""));
-  if(!t) return 0;
-  var left = t - Date.now();
-  return left > 0 ? left : 0;
+/* 2026-12-08 3분(180초) 대기 폐지 — 고객 메시지는 도착 즉시 서버가 분석한다.
+   예전 KV 에 남은 status:"waiting" 항목만 '접수됨 · 곧 분석'으로 보여 준다(서버 cron 이 바로 집는다). */
+function statusLabel(st){
+  st = String(st || "");
+  if(st === "ready") return "AI 분석 완료";
+  if(st === "failed") return "분석 실패";
+  if(st === "waiting") return "접수됨 · 곧 분석";
+  return "분석 중";
 }
-function debounceLabel(it){
-  var left = Math.ceil(debounceLeft(it) / 1000);
-  if(left <= 0) return "3분 대기 끝 · 곧 자동 발송";
-  var m = Math.floor(left / 60), s = left % 60;
-  if(m > 0) return "3분 대기 중 · 약 " + m + "분 " + s + "초 후 자동 발송";
-  return "3분 대기 중 · 약 " + s + "초 후 자동 발송";
-}
-function tickWaitingBadges(){
-  if(!document.querySelectorAll) return;
-  var nodes = document.querySelectorAll(".tk-badge.waiting");
-  for(var i=0;i<nodes.length;i++){
-    var sa = nodes[i].getAttribute("data-send-after");
-    if(sa) nodes[i].textContent = debounceLabel({ sendAfter: sa });
-  }
+function waitingLabel(it){
+  return "즉시 분석 접수 · 잠시만요";
 }
 
 function inboxIsOpen(){
@@ -2856,8 +2845,8 @@ function paintAuto(){
       s.textContent = "톡톡 보내기 토큰이 아직 없어 모든 문의가 초안으로만 쌓입니다.";
     } else {
       s.textContent = on
-        ? "켜 두면 마지막 메시지 뒤 3분이 지나 BY CHO AI가 한 번에 답장합니다. 클레임·민감 건은 자동으로 보류합니다."
-        : "꺼 두면 모든 문의가 3분 뒤 초안으로 쌓이고, 확인하신 뒤 직접 전송하시면 됩니다.";
+        ? "켜 두면 문의가 들어온 즉시 BY CHO AI가 답장합니다. 클레임·민감 건은 자동으로 보류합니다."
+        : "꺼 두면 문의는 들어온 즉시 분석되어 초안으로 쌓이고, 확인하신 뒤 직접 전송하시면 됩니다.";
     }
   }
 }
@@ -2904,9 +2893,10 @@ function sendBadges(it){
   var box = el("div", "tk-badges");
   var ss = String(it.sendStatus || "");
   if((it.status || "") === "waiting"){
-    var wb = el("span", "tk-badge waiting", debounceLabel(it));
-    if(it.sendAfter) wb.setAttribute("data-send-after", String(it.sendAfter));
-    box.appendChild(wb);
+    box.appendChild(el("span", "tk-badge waiting", waitingLabel(it)));
+  }
+  if(it.coveredBy){
+    box.appendChild(el("span", "tk-badge covered", "이후 답장에서 함께 답변됨"));
   }
   if(SEND_LABEL[ss]) box.appendChild(el("span", "tk-badge " + ss, SEND_LABEL[ss]));
   else if((it.status || "") === "analyzing") box.appendChild(el("span", "tk-badge draft_only", "분석 중 · 자동발송 대기"));
@@ -2931,9 +2921,11 @@ function msgEditor(it){
   row.appendChild(cp);
 
   var already = (it.sendStatus === "auto_sent" || it.sendStatus === "manual_sent");
-  var sb = el("button", "btn-talk", already ? "📤 다시 전송" : "📤 톡톡으로 전송");
-  sb.addEventListener("click", function(){ inboxSend(it.id, ta.value, sb); });
-  row.appendChild(sb);
+  if(!it.coveredBy){
+    var sb = el("button", "btn-talk", already ? "📤 다시 전송" : "📤 톡톡으로 전송");
+    sb.addEventListener("click", function(){ inboxSend(it.id, ta.value, sb); });
+    row.appendChild(sb);
+  }
   wrap.appendChild(row);
 
   if(it.sentAt){
@@ -3138,9 +3130,13 @@ function roomChat(r){
       if(m && m.imageUrl) box.appendChild(cmImg(m.imageUrl));
     });
     if(!(it.messages && it.messages.length) && it.imageUrl) box.appendChild(cmImg(it.imageUrl));
-    var sent = it.sentText || ((it.sendStatus === "auto_sent" || it.sendStatus === "manual_sent") ? ((it.ai && it.ai.reply) || "") : "");
-    if(sent) box.appendChild(cmOut(sent, it.sentAt, false));
-    else if(it.ai && it.ai.reply && it !== r.target) box.appendChild(cmOut(it.ai.reply, "", true));
+    if(it.coveredBy){
+      box.appendChild(el("div", "room-note", "↳ 이 문의는 이후 답장에서 함께 답변됨"));
+    } else {
+      var sent = it.sentText || ((it.sendStatus === "auto_sent" || it.sendStatus === "manual_sent") ? ((it.ai && it.ai.reply) || "") : "");
+      if(sent) box.appendChild(cmOut(sent, it.sentAt, false));
+      else if(it.ai && it.ai.reply && it !== r.target) box.appendChild(cmOut(it.ai.reply, "", true));
+    }
   });
   return box;
 }
@@ -3148,8 +3144,7 @@ function roomChat(r){
 function roomStatusChip(it){
   var st = (it && it.status) || "analyzing";
   var cls = st === "ready" ? " ready" : st === "failed" ? " failed" : st === "waiting" ? " waiting" : "";
-  var txt = st === "ready" ? "AI 분석 완료" : st === "failed" ? "분석 실패" : st === "waiting" ? "3분 대기 중" : "분석 중";
-  return el("span", "tk-st" + cls, txt);
+  return el("span", "tk-st" + cls, statusLabel(st));
 }
 
 function roomHead(r){
@@ -3265,11 +3260,14 @@ function inboxCard(it, opts){
   left.appendChild(el("div", "tk-meta", meta));
   h.appendChild(left);
   h.appendChild(el("span", "tk-st" + (st === "ready" ? " ready" : st === "failed" ? " failed" : st === "waiting" ? " waiting" : ""),
-    st === "ready" ? "AI 분석 완료" : st === "failed" ? "분석 실패" : st === "waiting" ? "3분 대기 중" : "분석 중"));
+    statusLabel(st)));
   if(!opts.noHead) card.appendChild(h);
 
   var bdg = sendBadges(it);
   if(bdg) card.appendChild(bdg);
+  if(it.coveredBy){
+    card.appendChild(el("div", "tk-note", "↳ 이 문의는 이후 답장에서 함께 답변됐습니다. 아래 최신 카드에서 확인·전송해 주세요."));
+  }
   if(it.sendStatus === "hold_human"){
     card.appendChild(needsHumanPill("자동 발송 보류", it.humanReason || ai.humanReason || "AI가 사람 확인이 필요하다고 판단했습니다."));
   }
@@ -3294,7 +3292,8 @@ function inboxCard(it, opts){
       { label: "③ 고객은 왜 그렇게 느낄까", value: ai.why },
       { label: "④ 매장이 지켜야 하는 선", value: ai.stance }
     ], String(it.id || "")));
-    card.appendChild(replyBlock(msgEditor(it)));
+    if(it.coveredBy) card.appendChild(el("div", "tk-note", "이후 답장에서 함께 답변된 문의입니다."));
+    else card.appendChild(replyBlock(msgEditor(it)));
     card.appendChild(feedbackBox({
       customerText: it.text || "",
       badReply: ai.reply || "",
@@ -3305,8 +3304,8 @@ function inboxCard(it, opts){
     if(it.feedbackNote) card.appendChild(el("div", "tk-note", "💡 학습된 피드백: " + it.feedbackNote));
   } else if(st === "waiting"){
     var wn = el("div", "sec");
-    wn.appendChild(el("div", "sec-lbl", "3분 대기 중 (일괄 답장)"));
-    wn.appendChild(el("p", null, "고객이 메시지를 나눠 보내는 중일 수 있어 마지막 메시지 뒤 3분을 기다렸다가 한 번에 답합니다. 3분이 지나면 자동으로 분석해서 보냅니다. 급하면 아래 지금 바로 분석을 눌러 주세요."));
+    wn.appendChild(el("div", "sec-lbl", "접수됨 · 곧 분석"));
+    wn.appendChild(el("p", null, "예전 3분 대기로 들어온 문의입니다. 지금은 문의가 들어오는 즉시 분석합니다. 이 건도 바로 분석하려면 아래 지금 바로 분석을 눌러 주세요."));
     card.appendChild(wn);
   } else if(st === "failed"){
     card.appendChild(warnNote(ai.message || "AI 분석이 끝나지 않았습니다. 다시 분석을 눌러 주세요."));
@@ -3593,7 +3592,6 @@ document.getElementById("inboxClear").addEventListener("click", inboxClearAll);
 document.getElementById("inboxAutoBtn").addEventListener("click", inboxToggleAuto);
 var fbRefreshBtn = document.getElementById("fbRefresh");
 if(fbRefreshBtn) fbRefreshBtn.addEventListener("click", function(){ toast("피드백 목록을 새로고침합니다"); feedbackLoad(); });
-if(typeof setInterval === "function") setInterval(tickWaitingBadges, 1000);
 
 /* ---------------- 매장 매뉴얼 (응대 A–Z · 운영 Q&A) ---------------- */
 var MAN = (typeof MANUAL !== "undefined" && MANUAL) ? MANUAL : { steps: [], qa: [] };
@@ -3832,7 +3830,7 @@ window.__cs = { ask: ask, askLocal: askLocal, analyze: analyze, rank: rank, ITEM
   inbox: { load: inboxLoad, items: function(){ return inboxItems; }, card: inboxCard, render: renderInbox, delete: inboxDelete, unread: inboxUnread, markSeen: inboxMarkSeen, time: inboxTime,
     send: inboxSend, toggleAuto: inboxToggleAuto, cfg: function(){ return inboxCfg; }, autoLabel: paintAuto,
     renderThread: renderThreadInbox, edit: msgEditor, sendFromCard: ttSendFromCard, clearThread: clearThreadInbox,
-    debounceLabel: debounceLabel, debounceLeft: debounceLeft, reanalyze: inboxReanalyze,
+    statusLabel: statusLabel, waitingLabel: waitingLabel, reanalyze: inboxReanalyze,
     rooms: function(){ return inboxRooms(inboxItems); }, fingerprint: inboxFingerprint,
     sig: function(){ return inboxSig; }, deferred: function(){ return inboxDefer; },
     drafts: function(){ return inboxDrafts; },
