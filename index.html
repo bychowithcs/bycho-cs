@@ -1882,9 +1882,8 @@ function applyAuth(role, shop, pin){
     // 지점 전용 PIN: 그 지점에 고정. 고정 링크(?shop=) 기억은 건드리지 않는다.
     LOCKED_SHOP = AUTH.shop;
     SHOP_ID = AUTH.shop;
-    set("bycho_cs_role_lock", AUTH.shop);
-    set(SHOP_KEY, AUTH.shop);
-    S = loadShopState(AUTH.shop);
+    set("bycho_cs_role_lock", AUTH.shop);   // 관리자가 나중에 열 때 되돌리기 위한 표시
+    S = loadShopState(AUTH.shop);           // 관리자의 '마지막 지점' 기억(SHOP_KEY)은 건드리지 않는다
   } else {
     // 관리자: 지점 PIN 세션이 남긴 고정을 풀고, 원래 고정 링크(?shop=)만 따른다.
     var prevRoleShop = get("bycho_cs_role_lock", "");
