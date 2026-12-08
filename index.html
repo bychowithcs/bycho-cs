@@ -1870,6 +1870,8 @@ if (AUTH.role === "shop" && !shopMeta(AUTH.shop)) { AUTH.role = "admin"; AUTH.sh
 function authPin(){ return AUTH.pin || AI_PIN; }
 function isShopRole(){ return AUTH.role === "shop" && !!shopMeta(AUTH.shop); }
 function applyAuth(role, shop, pin){
+  // 서버가 역할을 주지 않았으면(구버전·형식 오류) 로컬 값을 그대로 둔다 — 지점 세션을 관리자로 올리지 않는다.
+  if (role !== "admin" && role !== "shop") return;
   AUTH.role = (role === "shop" && shopMeta(shop)) ? "shop" : "admin";
   AUTH.shop = AUTH.role === "shop" ? shop : "";
   if (pin) AUTH.pin = String(pin);
@@ -1877,17 +1879,29 @@ function applyAuth(role, shop, pin){
   set("bycho_cs_auth_shop", AUTH.shop);
   set("bycho_cs_pin", AUTH.pin);
   if (AUTH.role === "shop") {
+    // 지점 전용 PIN: 그 지점에 고정. 고정 링크(?shop=) 기억은 건드리지 않는다.
     LOCKED_SHOP = AUTH.shop;
     SHOP_ID = AUTH.shop;
-    set(LOCK_KEY, AUTH.shop);
+    set("bycho_cs_role_lock", AUTH.shop);
     set(SHOP_KEY, AUTH.shop);
     S = loadShopState(AUTH.shop);
   } else {
-    LOCKED_SHOP = queryShopId() || "";
-    if (!LOCKED_SHOP) {
-      var savedLock = get(LOCK_KEY, "");
-      if (shopMeta(savedLock)) LOCKED_SHOP = savedLock;
+    // 관리자: 지점 PIN 세션이 남긴 고정을 풀고, 원래 고정 링크(?shop=)만 따른다.
+    var prevRoleShop = get("bycho_cs_role_lock", "");
+    var savedLock = get(LOCK_KEY, "");
+    if (prevRoleShop && prevRoleShop === savedLock) {
+      try{ LS.removeItem(LOCK_KEY); }catch(e){}
+      savedLock = "";
     }
+    try{ LS.removeItem("bycho_cs_role_lock"); }catch(e){}
+    LOCKED_SHOP = queryShopId() || (shopMeta(savedLock) ? savedLock : "");
+    if (!LOCKED_SHOP) {
+      var lastShop = get(SHOP_KEY, "magok");
+      SHOP_ID = shopMeta(lastShop) ? lastShop : "magok";
+    } else {
+      SHOP_ID = LOCKED_SHOP;
+    }
+    S = loadShopState(SHOP_ID);
   }
   paintAuthUI();
 }
@@ -3803,6 +3817,7 @@ manRender();
 })();
 
 paintAuthUI();
+if(isShopRole()) applyAuth("shop", AUTH.shop, AUTH.pin);
 renderShopChips();
 paint(); resize(); paintBadge(); paintAuto();
 serverLoadShop(SHOP_ID);
