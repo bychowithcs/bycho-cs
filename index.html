@@ -427,15 +427,17 @@
   .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
   /* ---------- 톡톡 수신함 ---------- */
-  .inbox-sub{font-size:12.5px;color:#6B7684;margin:2px 2px 14px;line-height:1.65;word-break:keep-all}
-  .tk-auto{display:flex;align-items:center;gap:11px;background:#fff;border-radius:18px;
-    padding:15px;margin:0 0 14px;box-shadow:var(--shadow-press)}
+  .inbox-sub{font-size:12px;color:#8B95A1;margin:2px 2px 10px;line-height:1.55;word-break:keep-all;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tk-auto{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;
+    padding:11px 13px;margin:0 0 10px;box-shadow:var(--shadow-press)}
   .tk-auto-txt{min-width:0;flex:1}
-  .tk-auto-txt b{display:block;font-size:13.5px;font-weight:800;letter-spacing:-.02em}
-  .tk-auto-txt span{display:block;font-size:11.5px;color:#8B95A1;margin-top:3px;line-height:1.5;word-break:keep-all}
-  .tk-switch{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
-    background:var(--surface-sub);color:#6B7684;border-radius:999px;padding:9px 13px;
-    font-size:12px;font-weight:800;white-space:nowrap;transition:background .18s, color .18s}
+  .tk-auto-txt b{display:block;font-size:12.5px;font-weight:800;letter-spacing:-.02em}
+  .tk-auto-txt span{display:block;font-size:11px;color:#8B95A1;margin-top:2px;line-height:1.4;word-break:keep-all;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tk-switch{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;
+    background:var(--surface-sub);color:#6B7684;border-radius:999px;padding:7px 11px;
+    font-size:11.5px;font-weight:800;white-space:nowrap;transition:background .18s, color .18s}
   .tk-switch .dot{width:8px;height:8px;border-radius:50%;background:#C4CBD4;display:inline-block}
   .tk-switch.on{background:var(--primary);color:#fff}
   .tk-switch.on .dot{background:#fff}
@@ -907,7 +909,7 @@
         </button>
       </div>
     </div>
-    <p class="inbox-sub" id="inboxSub">마곡본점 네이버 톡톡으로 들어온 문의입니다.</p>
+    <p class="inbox-sub" id="inboxSub">마곡본점 네이버 톡톡으로 들어온 문의 · 10초마다 새로 확인</p>
     <div class="tk-auto" id="inboxAutoRow">
       <div class="tk-auto-txt">
         <b>자동 발송</b>
@@ -2539,7 +2541,7 @@ function paintUnlock(){
 
 function paintInboxShop(){
   var sub = document.getElementById("inboxSub");
-  if(sub) sub.textContent = shopLabel() + " 네이버 톡톡으로 들어온 문의입니다. 이 창을 열어 두면 10초마다 새 문의를 확인합니다.";
+  if(sub) sub.textContent = shopLabel() + " 네이버 톡톡으로 들어온 문의 · 10초마다 새로 확인";
   var sn = document.getElementById("sheetShopName");
   if(sn) sn.textContent = shopLabel();
 }
@@ -3229,8 +3231,9 @@ function cmImg(url){
   return im;
 }
 
-/* 한 방의 대화: 고객 말풍선(파랑) · 보낸 답장(회색, 우측) · 발송 안 한 초안(점선) */
-function roomChat(r){
+/* 한 방의 대화: 고객 말풍선(파랑) · 보낸 답장(초록/파랑, 우측) · 발송 안 한 초안(점선) */
+function roomChat(r, opts){
+  opts = opts || {};
   var box = el("div", "room-chat");
   var day = "";
   (r.items || []).forEach(function(it){
@@ -3251,7 +3254,7 @@ function roomChat(r){
     });
     if(!(it.messages && it.messages.length) && it.imageUrl) box.appendChild(cmImg(it.imageUrl));
     if(it.coveredBy){
-      box.appendChild(el("div", "room-note", "↳ 이 문의는 이후 답장에서 함께 답변됨"));
+      if(!opts.hideNotes) box.appendChild(el("div", "room-note", "↳ 이 문의는 이후 답장에서 함께 답변됨"));
     } else {
       var sent = it.sentText || ((it.sendStatus === "auto_sent" || it.sendStatus === "manual_sent") ? ((it.ai && it.ai.reply) || "") : "");
       if(sent) box.appendChild(cmOut(sent, it.sentAt, false, it.sendStatus === "manual_sent" ? "manual" : "auto"));
@@ -3377,7 +3380,7 @@ function paintRoomHeader(r){
 
 function roomBodyNode(r){
   var box = el("div", "room-detail");
-  box.appendChild(roomChat(r));
+  box.appendChild(roomChat(r, { hideNotes: true }));
   var t = r.target || null;
   if(t) box.appendChild(inboxCard(t, { hideText: true, noHead: true, noEditor: true, noActions: true }));
   var s = roomState(r);
