@@ -1,5 +1,5 @@
 /* BY CHO CS 비서 service worker */
-const CACHE = "bycho-cs-v20-261208";
+const CACHE = "bycho-cs-v21-261210";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest",
   "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
